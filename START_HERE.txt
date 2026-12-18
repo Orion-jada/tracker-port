@@ -1,0 +1,20 @@
+Tracker Port 0.1.0 beta 1 • Apple Silicon Mac
+
+Use a Mac with an M-series chip and up-to-date macOS. No Java, developer
+tools or login are needed. Keep a copy of any lab files you use for testing.
+
+1. Open the ZIP and drag Tracker Port.app to Applications.
+2. Double-click the app. This test build is signed locally and has not been
+   notarized by Apple. If macOS cannot verify the developer, first confirm
+   you downloaded it from the release below. If you trust the build and
+   your school allows it, follow Apple's Open Anyway instructions in
+   System Settings → Privacy & Security. A managed Mac may need IT approval.
+   https://support.apple.com/en-us/102445
+3. Choose Ball Toss Tutorial. It includes a generated video and guided
+   activities. For your own lab, choose Open Video. Keep the original movie
+   with your saved project. The JSON file stores measurements separately.
+4. Check scale, timing and tracked marks before relying on results.
+   Please report the macOS version and steps to reproduce problems in
+   GitHub Issues. Issues are public. Keep student footage and names private.
+
+https://github.com/Orion-jada/tracker-port/releases/tag/v0.1.0-beta.1

@@ -1,0 +1,6 @@
+case,basis,estimated_capture_fps,first_slow,frames,last_slow,measurement_span_s,presentation_span_s,java_frames,java_span_s,ffprobe_frames
+scen-1,presentation,,,491,,16.3333333,16.3333333,487,16.2333333,491
+scen-2,estimated_iphone_ramp,120,40,433,398,5.0655417,14.4,433,14.4,433
+scen-3,estimated_iphone_ramp,120,41,456,420,5.2951667,15.1666667,456,15.1666667,456
+scen-4,estimated_iphone_ramp,120,37,373,341,4.4181,12.4,373,12.4,373
+vfr,presentation,,,91,,1.5,1.5,91,1.5,91

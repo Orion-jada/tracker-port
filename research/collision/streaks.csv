@@ -1,0 +1,13 @@
+case,method,visible_blurred,within_3px,false_hidden,samples,median_px,p95_px,rmse_px,max_px
+blur,Rust,39,39,0,39,0.0118407,0.0252026,0.0134233,0.0283442
+blur,Tracker,39,0,0,0,,,,
+blur,Tracker (skip),39,0,0,0,,,,
+diagonal,Rust,30,30,0,30,0.0440915,0.1191858,0.0605531,0.1320801
+diagonal,Tracker,30,0,0,0,,,,
+diagonal,Tracker (skip),30,0,0,0,,,,
+vertical,Rust,30,30,0,30,0.0538493,0.1419536,0.0755228,0.1508765
+vertical,Tracker,30,0,0,0,,,,
+vertical,Tracker (skip),30,0,0,0,,,,
+distractor,Rust,26,26,0,26,0.0296517,0.1230604,0.0523959,0.1320801
+distractor,Tracker,26,0,0,0,,,,
+distractor,Tracker (skip),26,0,0,0,,,,

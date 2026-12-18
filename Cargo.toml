@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = ["crates/engine", "crates/simulation", "crates/video-macos", "crates/lab", "crates/cli", "src-tauri"]
+default-members = ["crates/engine", "crates/simulation", "crates/video-macos", "crates/lab", "crates/cli"]
+
+[workspace.package]
+license = "GPL-3.0-or-later"
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[workspace.dependencies]
+tracker-engine = { path = "crates/engine" }
+tracker-simulation = { path = "crates/simulation" }
+tracker-lab = { path = "crates/lab" }
+tracker-video-macos = { path = "crates/video-macos" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+thiserror = "2"
+tempfile = "3"
+
+# The dev host converts millions of pixels per frame. Keep those loops and
+# marker searches optimized while retaining debug checks and symbols.
+[profile.dev.package.tracker-simulation]
+opt-level = 3
+
+[profile.dev.package.tracker-lab]
+opt-level = 3
+
+[profile.dev.package.tracker-video-macos]
+opt-level = 3

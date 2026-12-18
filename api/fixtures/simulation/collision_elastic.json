@@ -1,0 +1,1746 @@
+{
+  "id": "preset_collision",
+  "name": "Elastic Cart Collision",
+  "model_type": "collision",
+  "bodies": [
+    {
+      "id": "cart_1",
+      "name": "Cart 1",
+      "mass_kg": 0.5,
+      "samples": [
+        {
+          "t_s": 0.0,
+          "position_m": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.5,
+          "momentum_kg_m_s": {
+            "x": 0.75,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.05,
+          "position_m": {
+            "x": 0.07500000000000001,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.5,
+          "momentum_kg_m_s": {
+            "x": 0.75,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.1,
+          "position_m": {
+            "x": 0.15000000000000002,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.5,
+          "momentum_kg_m_s": {
+            "x": 0.75,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.15000000000000002,
+          "position_m": {
+            "x": 0.22500000000000003,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.5,
+          "momentum_kg_m_s": {
+            "x": 0.75,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.2,
+          "position_m": {
+            "x": 0.30000000000000004,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.5,
+          "momentum_kg_m_s": {
+            "x": 0.75,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.25,
+          "position_m": {
+            "x": 0.375,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.5,
+          "momentum_kg_m_s": {
+            "x": 0.75,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.30000000000000004,
+          "position_m": {
+            "x": 0.45000000000000007,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.5,
+          "momentum_kg_m_s": {
+            "x": 0.75,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.35000000000000003,
+          "position_m": {
+            "x": 0.4916666666666666,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": -0.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.5,
+          "momentum_kg_m_s": {
+            "x": -0.25,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.4,
+          "position_m": {
+            "x": 0.46666666666666656,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": -0.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.5,
+          "momentum_kg_m_s": {
+            "x": -0.25,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.45,
+          "position_m": {
+            "x": 0.44166666666666654,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": -0.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.5,
+          "momentum_kg_m_s": {
+            "x": -0.25,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.5,
+          "position_m": {
+            "x": 0.4166666666666665,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": -0.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.5,
+          "momentum_kg_m_s": {
+            "x": -0.25,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.55,
+          "position_m": {
+            "x": 0.3916666666666665,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": -0.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.5,
+          "momentum_kg_m_s": {
+            "x": -0.25,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.6000000000000001,
+          "position_m": {
+            "x": 0.3666666666666665,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": -0.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.5,
+          "momentum_kg_m_s": {
+            "x": -0.25,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.65,
+          "position_m": {
+            "x": 0.3416666666666665,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": -0.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.5,
+          "momentum_kg_m_s": {
+            "x": -0.25,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.7000000000000001,
+          "position_m": {
+            "x": 0.3166666666666665,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": -0.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.5,
+          "momentum_kg_m_s": {
+            "x": -0.25,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.75,
+          "position_m": {
+            "x": 0.2916666666666665,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": -0.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.5,
+          "momentum_kg_m_s": {
+            "x": -0.25,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.8,
+          "position_m": {
+            "x": 0.2666666666666665,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": -0.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.5,
+          "momentum_kg_m_s": {
+            "x": -0.25,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.8500000000000001,
+          "position_m": {
+            "x": 0.24166666666666647,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": -0.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.5,
+          "momentum_kg_m_s": {
+            "x": -0.25,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.9,
+          "position_m": {
+            "x": 0.2166666666666665,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": -0.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.5,
+          "momentum_kg_m_s": {
+            "x": -0.25,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.9500000000000001,
+          "position_m": {
+            "x": 0.19166666666666649,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": -0.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.5,
+          "momentum_kg_m_s": {
+            "x": -0.25,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0625,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 1.0,
+          "position_m": {
+            "x": 0.16666666666666652,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": -0.5,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.5,
+          "momentum_kg_m_s": {
+            "x": -0.25,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0625,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0625,
+          "angular_momentum_kg_m2_s": 0.0
+        }
+      ]
+    },
+    {
+      "id": "cart_2",
+      "name": "Cart 2",
+      "mass_kg": 1.0,
+      "samples": [
+        {
+          "t_s": 0.0,
+          "position_m": {
+            "x": 0.6,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.05,
+          "position_m": {
+            "x": 0.6,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.1,
+          "position_m": {
+            "x": 0.6,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.15000000000000002,
+          "position_m": {
+            "x": 0.6,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.2,
+          "position_m": {
+            "x": 0.6,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.25,
+          "position_m": {
+            "x": 0.6,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.30000000000000004,
+          "position_m": {
+            "x": 0.6,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 0.0,
+          "total_energy_j": 0.0,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.35000000000000003,
+          "position_m": {
+            "x": 0.6166666666666667,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.0,
+          "momentum_kg_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.4,
+          "position_m": {
+            "x": 0.6666666666666667,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.0,
+          "momentum_kg_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.45,
+          "position_m": {
+            "x": 0.7166666666666668,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.0,
+          "momentum_kg_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.5,
+          "position_m": {
+            "x": 0.7666666666666668,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.0,
+          "momentum_kg_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.55,
+          "position_m": {
+            "x": 0.8166666666666669,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.0,
+          "momentum_kg_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.6000000000000001,
+          "position_m": {
+            "x": 0.8666666666666669,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.0,
+          "momentum_kg_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.65,
+          "position_m": {
+            "x": 0.9166666666666669,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.0,
+          "momentum_kg_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.7000000000000001,
+          "position_m": {
+            "x": 0.9666666666666669,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.0,
+          "momentum_kg_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.75,
+          "position_m": {
+            "x": 1.0166666666666668,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.0,
+          "momentum_kg_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.8,
+          "position_m": {
+            "x": 1.0666666666666669,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.0,
+          "momentum_kg_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.8500000000000001,
+          "position_m": {
+            "x": 1.116666666666667,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.0,
+          "momentum_kg_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.9,
+          "position_m": {
+            "x": 1.166666666666667,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.0,
+          "momentum_kg_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 0.9500000000000001,
+          "position_m": {
+            "x": 1.216666666666667,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.0,
+          "momentum_kg_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5,
+          "angular_momentum_kg_m2_s": 0.0
+        },
+        {
+          "t_s": 1.0,
+          "position_m": {
+            "x": 1.266666666666667,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "speed_m_s": 1.0,
+          "momentum_kg_m_s": {
+            "x": 1.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.5,
+          "potential_j": 0.0,
+          "total_energy_j": 0.5,
+          "angular_momentum_kg_m2_s": 0.0
+        }
+      ]
+    }
+  ],
+  "system": [
+    {
+      "t_s": 0.0,
+      "com_position_m": {
+        "x": 0.39999999999999997,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.05,
+      "com_position_m": {
+        "x": 0.42499999999999993,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.1,
+      "com_position_m": {
+        "x": 0.45,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.15000000000000002,
+      "com_position_m": {
+        "x": 0.475,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.2,
+      "com_position_m": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.25,
+      "com_position_m": {
+        "x": 0.5249999999999999,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.30000000000000004,
+      "com_position_m": {
+        "x": 0.5499999999999999,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.35000000000000003,
+      "com_position_m": {
+        "x": 0.575,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.4,
+      "com_position_m": {
+        "x": 0.6,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.45,
+      "com_position_m": {
+        "x": 0.625,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.5,
+      "com_position_m": {
+        "x": 0.65,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.55,
+      "com_position_m": {
+        "x": 0.675,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.6000000000000001,
+      "com_position_m": {
+        "x": 0.7000000000000002,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.65,
+      "com_position_m": {
+        "x": 0.7250000000000001,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.7000000000000001,
+      "com_position_m": {
+        "x": 0.7500000000000001,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.75,
+      "com_position_m": {
+        "x": 0.775,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.8,
+      "com_position_m": {
+        "x": 0.8,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.8500000000000001,
+      "com_position_m": {
+        "x": 0.8250000000000002,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.9,
+      "com_position_m": {
+        "x": 0.8500000000000001,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.9500000000000001,
+      "com_position_m": {
+        "x": 0.8750000000000001,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 1.0,
+      "com_position_m": {
+        "x": 0.9000000000000001,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.5,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.5625,
+      "potential_j": 0.0,
+      "total_energy_j": 0.5625,
+      "dissipated_energy_j": 0.0
+    }
+  ],
+  "diagnostics": {
+    "solver_used": "analytical",
+    "analytical": true,
+    "physics_dt_s": 0.0,
+    "substeps_taken": 21,
+    "sample_count": 21,
+    "stable": true,
+    "warnings": [],
+    "conservation": {
+      "energy_expected_conserved": true,
+      "initial_energy_j": 0.5625,
+      "final_energy_j": 0.5625,
+      "max_energy_drift_j": 0.0,
+      "relative_energy_drift": 0.0,
+      "momentum_expected_conserved": true,
+      "initial_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "final_momentum_kg_m_s": {
+        "x": 0.75,
+        "y": 0.0
+      },
+      "max_momentum_drift_kg_m_s": 0.0,
+      "angular_momentum_expected_conserved": true,
+      "initial_angular_momentum_kg_m2_s": 0.0,
+      "final_angular_momentum_kg_m2_s": 0.0,
+      "max_angular_momentum_drift_kg_m2_s": 0.0
+    },
+    "derived_metrics": {
+      "collision_count": 1.0,
+      "restitution": 1.0,
+      "total_kinetic_energy_lost_j": 0.0,
+      "wall_collision_count": 0.0
+    },
+    "events": [
+      {
+        "t_s": 0.3333333333333333,
+        "kind": "collision",
+        "description": "Cart 1 collided with Cart 2 (e = 1.000, ΔK_lost = 0.0000 J)"
+      }
+    ]
+  }
+}

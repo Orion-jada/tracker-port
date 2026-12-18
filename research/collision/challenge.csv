@@ -1,0 +1,7 @@
+group,method,trials,samples,v_rmse,a_rmse
+on_sample,Bounce,64,640,0.1732786,9.4707194
+on_sample,RustFit,64,640,0.0773776,1.2909614
+between_samples,Bounce,64,640,0.2152574,22.0963029
+between_samples,RustFit,64,640,0.1004577,5.1966496
+weak,Bounce,64,640,0.1375915,8.4745027
+weak,RustFit,64,640,0.1743434,5.1450897

@@ -1,0 +1,2602 @@
+{
+  "id": "preset_incline",
+  "name": "Inclined Plane Stick-Slip",
+  "model_type": "inclined_plane",
+  "bodies": [
+    {
+      "id": "body_1",
+      "name": "Inclined Plane Stick-Slip",
+      "mass_kg": 1.0,
+      "samples": [
+        {
+          "t_s": 0.0,
+          "position_m": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "velocity_m_s": {
+            "x": 3.4641016151377544,
+            "y": 2.0
+          },
+          "acceleration_m_s2": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "force_n": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "kinetic_friction",
+              "force_n": {
+                "x": -2.2064962500000003,
+                "y": -1.2739212039034
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 3.9999999999999996,
+          "momentum_kg_m_s": {
+            "x": 3.4641016151377544,
+            "y": 2.0
+          },
+          "kinetic_j": 7.999999999999999,
+          "potential_j": 0.0,
+          "total_energy_j": 7.999999999999999,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 0.0,
+          "incline_v_m_s": 4.0,
+          "incline_a_m_s2": -7.4511674078068,
+          "friction_state": "kinetic"
+        },
+        {
+          "t_s": 0.05,
+          "position_m": {
+            "x": 0.16513895542812357,
+            "y": 0.09534302037012075
+          },
+          "velocity_m_s": {
+            "x": 3.141456601987188,
+            "y": 1.81372081480483
+          },
+          "acceleration_m_s2": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "force_n": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "kinetic_friction",
+              "force_n": {
+                "x": -2.2064962500000003,
+                "y": -1.2739212039034
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 3.62744162960966,
+          "momentum_kg_m_s": {
+            "x": 3.141456601987188,
+            "y": 1.81372081480483
+          },
+          "kinetic_j": 6.579166388112593,
+          "potential_j": 0.9349956307126447,
+          "total_energy_j": 7.514162018825237,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 0.1906860407402415,
+          "incline_v_m_s": 3.62744162960966,
+          "incline_a_m_s2": -7.4511674078068,
+          "friction_state": "kinetic"
+        },
+        {
+          "t_s": 0.1,
+          "position_m": {
+            "x": 0.31414566019871876,
+            "y": 0.181372081480483
+          },
+          "velocity_m_s": {
+            "x": 2.8188115888366214,
+            "y": 1.62744162960966
+          },
+          "acceleration_m_s2": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "force_n": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "kinetic_friction",
+              "force_n": {
+                "x": -2.2064962500000003,
+                "y": -1.2739212039034
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 3.25488325921932,
+          "momentum_kg_m_s": {
+            "x": 2.8188115888366214,
+            "y": 1.62744162960966
+          },
+          "kinetic_j": 5.297132515573092,
+          "potential_j": 1.7786525228505785,
+          "total_energy_j": 7.075785038423671,
+          "angular_momentum_kg_m2_s": -1.1102230246251565e-16,
+          "incline_s_m": 0.362744162960966,
+          "incline_v_m_s": 3.25488325921932,
+          "incline_a_m_s2": -7.4511674078068,
+          "friction_state": "kinetic"
+        },
+        {
+          "t_s": 0.15000000000000002,
+          "position_m": {
+            "x": 0.4470201143117857,
+            "y": 0.25808718333108677
+          },
+          "velocity_m_s": {
+            "x": 2.4961665756860545,
+            "y": 1.44116244441449
+          },
+          "acceleration_m_s2": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "force_n": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "kinetic_friction",
+              "force_n": {
+                "x": -2.2064962500000003,
+                "y": -1.2739212039034
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 2.88232488882898,
+          "momentum_kg_m_s": {
+            "x": 2.4961665756860545,
+            "y": 1.44116244441449
+          },
+          "kinetic_j": 4.153898382381495,
+          "potential_j": 2.530970676413802,
+          "total_energy_j": 6.684869058795297,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 0.5161743666621735,
+          "incline_v_m_s": 2.88232488882898,
+          "incline_a_m_s2": -7.4511674078068,
+          "friction_state": "kinetic"
+        },
+        {
+          "t_s": 0.2,
+          "position_m": {
+            "x": 0.5637623177673242,
+            "y": 0.325488325921932
+          },
+          "velocity_m_s": {
+            "x": 2.173521562535488,
+            "y": 1.25488325921932
+          },
+          "acceleration_m_s2": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "force_n": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "kinetic_friction",
+              "force_n": {
+                "x": -2.2064962500000003,
+                "y": -1.2739212039034
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 2.50976651843864,
+          "momentum_kg_m_s": {
+            "x": 2.173521562535488,
+            "y": 1.25488325921932
+          },
+          "kinetic_j": 3.149463988537806,
+          "potential_j": 3.1919500914023144,
+          "total_energy_j": 6.341414079940121,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 0.650976651843864,
+          "incline_v_m_s": 2.50976651843864,
+          "incline_a_m_s2": -7.4511674078068,
+          "friction_state": "kinetic"
+        },
+        {
+          "t_s": 0.25,
+          "position_m": {
+            "x": 0.6643722705653344,
+            "y": 0.38357550925301875
+          },
+          "velocity_m_s": {
+            "x": 1.8508765493849213,
+            "y": 1.06860407402415
+          },
+          "acceleration_m_s2": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "force_n": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "kinetic_friction",
+              "force_n": {
+                "x": -2.2064962500000003,
+                "y": -1.2739212039034
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 2.1372081480483,
+          "momentum_kg_m_s": {
+            "x": 1.8508765493849213,
+            "y": 1.06860407402415
+          },
+          "kinetic_j": 2.2838293340420224,
+          "potential_j": 3.761590767816116,
+          "total_energy_j": 6.045420101858138,
+          "angular_momentum_kg_m2_s": -1.1102230246251565e-16,
+          "incline_s_m": 0.7671510185060375,
+          "incline_v_m_s": 2.1372081480483,
+          "incline_a_m_s2": -7.4511674078068,
+          "friction_state": "kinetic"
+        },
+        {
+          "t_s": 0.30000000000000004,
+          "position_m": {
+            "x": 0.7488499727058164,
+            "y": 0.43234873332434703
+          },
+          "velocity_m_s": {
+            "x": 1.5282315362343544,
+            "y": 0.8823248888289799
+          },
+          "acceleration_m_s2": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "force_n": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "kinetic_friction",
+              "force_n": {
+                "x": -2.2064962500000003,
+                "y": -1.2739212039034
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 1.7646497776579597,
+          "momentum_kg_m_s": {
+            "x": 1.5282315362343544,
+            "y": 0.8823248888289799
+          },
+          "kinetic_j": 1.5569944188941434,
+          "potential_j": 4.239892705655207,
+          "total_energy_j": 5.79688712454935,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 0.8646974666486941,
+          "incline_v_m_s": 1.7646497776579597,
+          "incline_a_m_s2": -7.4511674078068,
+          "friction_state": "kinetic"
+        },
+        {
+          "t_s": 0.35000000000000003,
+          "position_m": {
+            "x": 0.81719542418877,
+            "y": 0.4718079981359168
+          },
+          "velocity_m_s": {
+            "x": 1.2055865230837879,
+            "y": 0.6960457036338099
+          },
+          "acceleration_m_s2": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "force_n": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "kinetic_friction",
+              "force_n": {
+                "x": -2.2064962500000003,
+                "y": -1.2739212039034
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 1.3920914072676198,
+          "momentum_kg_m_s": {
+            "x": 1.2055865230837879,
+            "y": 0.6960457036338099
+          },
+          "kinetic_j": 0.968959243094171,
+          "potential_j": 4.626855904919588,
+          "total_energy_j": 5.5958151480137595,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 0.9436159962718336,
+          "incline_v_m_s": 1.3920914072676198,
+          "incline_a_m_s2": -7.4511674078068,
+          "friction_state": "kinetic"
+        },
+        {
+          "t_s": 0.4,
+          "position_m": {
+            "x": 0.8694086250141952,
+            "y": 0.5019533036877281
+          },
+          "velocity_m_s": {
+            "x": 0.8829415099332213,
+            "y": 0.50976651843864
+          },
+          "acceleration_m_s2": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "force_n": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "kinetic_friction",
+              "force_n": {
+                "x": -2.2064962500000003,
+                "y": -1.2739212039034
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 1.01953303687728,
+          "momentum_kg_m_s": {
+            "x": 0.8829415099332213,
+            "y": 0.50976651843864
+          },
+          "kinetic_j": 0.5197238066421045,
+          "potential_j": 4.922480365609258,
+          "total_energy_j": 5.442204172251362,
+          "angular_momentum_kg_m2_s": -5.551115123125783e-17,
+          "incline_s_m": 1.0039066073754561,
+          "incline_v_m_s": 1.01953303687728,
+          "incline_a_m_s2": -7.4511674078068,
+          "friction_state": "kinetic"
+        },
+        {
+          "t_s": 0.45,
+          "position_m": {
+            "x": 0.9054895751820922,
+            "y": 0.5227846499797808
+          },
+          "velocity_m_s": {
+            "x": 0.5602964967826547,
+            "y": 0.32348733324347
+          },
+          "acceleration_m_s2": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "force_n": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "kinetic_friction",
+              "force_n": {
+                "x": -2.2064962500000003,
+                "y": -1.2739212039034
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.64697466648694,
+          "momentum_kg_m_s": {
+            "x": 0.5602964967826547,
+            "y": 0.32348733324347
+          },
+          "kinetic_j": 0.2092881095379436,
+          "potential_j": 5.126766087724217,
+          "total_energy_j": 5.336054197262161,
+          "angular_momentum_kg_m2_s": 5.551115123125783e-17,
+          "incline_s_m": 1.0455692999595616,
+          "incline_v_m_s": 0.64697466648694,
+          "incline_a_m_s2": -7.4511674078068,
+          "friction_state": "kinetic"
+        },
+        {
+          "t_s": 0.5,
+          "position_m": {
+            "x": 0.9254382746924606,
+            "y": 0.534302037012075
+          },
+          "velocity_m_s": {
+            "x": 0.23765148363208818,
+            "y": 0.13720814804830006
+          },
+          "acceleration_m_s2": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "force_n": {
+            "x": -6.452900263011332,
+            "y": -3.7255837039034
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "kinetic_friction",
+              "force_n": {
+                "x": -2.2064962500000003,
+                "y": -1.2739212039034
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.2744162960966001,
+          "momentum_kg_m_s": {
+            "x": 0.23765148363208818,
+            "y": 0.13720814804830006
+          },
+          "kinetic_j": 0.03765215178168846,
+          "potential_j": 5.2397130712644655,
+          "total_energy_j": 5.277365223046154,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.06860407402415,
+          "incline_v_m_s": 0.2744162960966001,
+          "incline_a_m_s2": -7.4511674078068,
+          "friction_state": "kinetic"
+        },
+        {
+          "t_s": 0.55,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 0.6000000000000001,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 0.65,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 0.7000000000000001,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 0.75,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 0.8,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 0.8500000000000001,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 0.9,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 0.9500000000000001,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 1.0,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 1.05,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 1.1,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 1.1500000000000001,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 1.2000000000000002,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 1.25,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 1.3,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 1.35,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 1.4000000000000001,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 1.4500000000000002,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        },
+        {
+          "t_s": 1.5,
+          "position_m": {
+            "x": 0.9298144641088903,
+            "y": 0.5368286311496755
+          },
+          "velocity_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "acceleration_m_s2": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "force_n": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "forces": [
+            {
+              "kind": "gravity",
+              "force_n": {
+                "x": 0.0,
+                "y": -9.80665
+              },
+              "application": "center"
+            },
+            {
+              "kind": "normal",
+              "force_n": {
+                "x": -4.2464040130113325,
+                "y": 7.354987499999999
+              },
+              "application": "contact"
+            },
+            {
+              "kind": "static_friction",
+              "force_n": {
+                "x": 4.2464040130113325,
+                "y": 2.4516625
+              },
+              "application": "contact"
+            }
+          ],
+          "speed_m_s": 0.0,
+          "momentum_kg_m_s": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "kinetic_j": 0.0,
+          "potential_j": 5.264490495663965,
+          "total_energy_j": 5.264490495663965,
+          "angular_momentum_kg_m2_s": 0.0,
+          "incline_s_m": 1.073657262299351,
+          "incline_v_m_s": 0.0,
+          "incline_a_m_s2": 0.0,
+          "friction_state": "static"
+        }
+      ]
+    }
+  ],
+  "system": [
+    {
+      "t_s": 0.0,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 3.4641016151377544,
+        "y": 2.0
+      },
+      "com_acceleration_m_s2": {
+        "x": -6.452900263011332,
+        "y": -3.7255837039034
+      },
+      "total_momentum_kg_m_s": {
+        "x": 3.4641016151377544,
+        "y": 2.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 7.999999999999999,
+      "potential_j": 0.0,
+      "total_energy_j": 7.999999999999999,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.05,
+      "com_position_m": {
+        "x": 0.16513895542812357,
+        "y": 0.09534302037012075
+      },
+      "com_velocity_m_s": {
+        "x": 3.141456601987188,
+        "y": 1.81372081480483
+      },
+      "com_acceleration_m_s2": {
+        "x": -6.452900263011332,
+        "y": -3.7255837039034
+      },
+      "total_momentum_kg_m_s": {
+        "x": 3.141456601987188,
+        "y": 1.81372081480483
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 6.579166388112593,
+      "potential_j": 0.9349956307126447,
+      "total_energy_j": 7.514162018825237,
+      "dissipated_energy_j": 0.4858379811747624
+    },
+    {
+      "t_s": 0.1,
+      "com_position_m": {
+        "x": 0.31414566019871876,
+        "y": 0.181372081480483
+      },
+      "com_velocity_m_s": {
+        "x": 2.8188115888366214,
+        "y": 1.62744162960966
+      },
+      "com_acceleration_m_s2": {
+        "x": -6.452900263011332,
+        "y": -3.7255837039034
+      },
+      "total_momentum_kg_m_s": {
+        "x": 2.8188115888366214,
+        "y": 1.62744162960966
+      },
+      "total_angular_momentum_kg_m2_s": -1.1102230246251565e-16,
+      "kinetic_j": 5.297132515573092,
+      "potential_j": 1.7786525228505785,
+      "total_energy_j": 7.075785038423671,
+      "dissipated_energy_j": 0.9242149615763298
+    },
+    {
+      "t_s": 0.15000000000000002,
+      "com_position_m": {
+        "x": 0.4470201143117857,
+        "y": 0.25808718333108677
+      },
+      "com_velocity_m_s": {
+        "x": 2.4961665756860545,
+        "y": 1.44116244441449
+      },
+      "com_acceleration_m_s2": {
+        "x": -6.452900263011332,
+        "y": -3.7255837039034
+      },
+      "total_momentum_kg_m_s": {
+        "x": 2.4961665756860545,
+        "y": 1.44116244441449
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 4.153898382381495,
+      "potential_j": 2.530970676413802,
+      "total_energy_j": 6.684869058795297,
+      "dissipated_energy_j": 1.315130941204702
+    },
+    {
+      "t_s": 0.2,
+      "com_position_m": {
+        "x": 0.5637623177673242,
+        "y": 0.325488325921932
+      },
+      "com_velocity_m_s": {
+        "x": 2.173521562535488,
+        "y": 1.25488325921932
+      },
+      "com_acceleration_m_s2": {
+        "x": -6.452900263011332,
+        "y": -3.7255837039034
+      },
+      "total_momentum_kg_m_s": {
+        "x": 2.173521562535488,
+        "y": 1.25488325921932
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 3.149463988537806,
+      "potential_j": 3.1919500914023144,
+      "total_energy_j": 6.341414079940121,
+      "dissipated_energy_j": 1.6585859200598791
+    },
+    {
+      "t_s": 0.25,
+      "com_position_m": {
+        "x": 0.6643722705653344,
+        "y": 0.38357550925301875
+      },
+      "com_velocity_m_s": {
+        "x": 1.8508765493849213,
+        "y": 1.06860407402415
+      },
+      "com_acceleration_m_s2": {
+        "x": -6.452900263011332,
+        "y": -3.7255837039034
+      },
+      "total_momentum_kg_m_s": {
+        "x": 1.8508765493849213,
+        "y": 1.06860407402415
+      },
+      "total_angular_momentum_kg_m2_s": -1.1102230246251565e-16,
+      "kinetic_j": 2.2838293340420224,
+      "potential_j": 3.761590767816116,
+      "total_energy_j": 6.045420101858138,
+      "dissipated_energy_j": 1.9545798981418612
+    },
+    {
+      "t_s": 0.30000000000000004,
+      "com_position_m": {
+        "x": 0.7488499727058164,
+        "y": 0.43234873332434703
+      },
+      "com_velocity_m_s": {
+        "x": 1.5282315362343544,
+        "y": 0.8823248888289799
+      },
+      "com_acceleration_m_s2": {
+        "x": -6.452900263011332,
+        "y": -3.7255837039034
+      },
+      "total_momentum_kg_m_s": {
+        "x": 1.5282315362343544,
+        "y": 0.8823248888289799
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 1.5569944188941434,
+      "potential_j": 4.239892705655207,
+      "total_energy_j": 5.79688712454935,
+      "dissipated_energy_j": 2.2031128754506484
+    },
+    {
+      "t_s": 0.35000000000000003,
+      "com_position_m": {
+        "x": 0.81719542418877,
+        "y": 0.4718079981359168
+      },
+      "com_velocity_m_s": {
+        "x": 1.2055865230837879,
+        "y": 0.6960457036338099
+      },
+      "com_acceleration_m_s2": {
+        "x": -6.452900263011332,
+        "y": -3.7255837039034
+      },
+      "total_momentum_kg_m_s": {
+        "x": 1.2055865230837879,
+        "y": 0.6960457036338099
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.968959243094171,
+      "potential_j": 4.626855904919588,
+      "total_energy_j": 5.5958151480137595,
+      "dissipated_energy_j": 2.40418485198624
+    },
+    {
+      "t_s": 0.4,
+      "com_position_m": {
+        "x": 0.8694086250141952,
+        "y": 0.5019533036877281
+      },
+      "com_velocity_m_s": {
+        "x": 0.8829415099332213,
+        "y": 0.50976651843864
+      },
+      "com_acceleration_m_s2": {
+        "x": -6.452900263011332,
+        "y": -3.7255837039034
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.8829415099332213,
+        "y": 0.50976651843864
+      },
+      "total_angular_momentum_kg_m2_s": -5.551115123125783e-17,
+      "kinetic_j": 0.5197238066421045,
+      "potential_j": 4.922480365609258,
+      "total_energy_j": 5.442204172251362,
+      "dissipated_energy_j": 2.557795827748637
+    },
+    {
+      "t_s": 0.45,
+      "com_position_m": {
+        "x": 0.9054895751820922,
+        "y": 0.5227846499797808
+      },
+      "com_velocity_m_s": {
+        "x": 0.5602964967826547,
+        "y": 0.32348733324347
+      },
+      "com_acceleration_m_s2": {
+        "x": -6.452900263011332,
+        "y": -3.7255837039034
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.5602964967826547,
+        "y": 0.32348733324347
+      },
+      "total_angular_momentum_kg_m2_s": 5.551115123125783e-17,
+      "kinetic_j": 0.2092881095379436,
+      "potential_j": 5.126766087724217,
+      "total_energy_j": 5.336054197262161,
+      "dissipated_energy_j": 2.6639458027378384
+    },
+    {
+      "t_s": 0.5,
+      "com_position_m": {
+        "x": 0.9254382746924606,
+        "y": 0.534302037012075
+      },
+      "com_velocity_m_s": {
+        "x": 0.23765148363208818,
+        "y": 0.13720814804830006
+      },
+      "com_acceleration_m_s2": {
+        "x": -6.452900263011332,
+        "y": -3.7255837039034
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.23765148363208818,
+        "y": 0.13720814804830006
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.03765215178168846,
+      "potential_j": 5.2397130712644655,
+      "total_energy_j": 5.277365223046154,
+      "dissipated_energy_j": 2.722634776953845
+    },
+    {
+      "t_s": 0.55,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 0.6000000000000001,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 0.65,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 0.7000000000000001,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 0.75,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 0.8,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 0.8500000000000001,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 0.9,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 0.9500000000000001,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 1.0,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 1.05,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 1.1,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 1.1500000000000001,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 1.2000000000000002,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 1.25,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 1.3,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 1.35,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 1.4000000000000001,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 1.4500000000000002,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    },
+    {
+      "t_s": 1.5,
+      "com_position_m": {
+        "x": 0.9298144641088903,
+        "y": 0.5368286311496755
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 5.264490495663965,
+      "total_energy_j": 5.264490495663965,
+      "dissipated_energy_j": 2.735509504336034
+    }
+  ],
+  "diagnostics": {
+    "solver_used": "analytical",
+    "analytical": true,
+    "physics_dt_s": 0.0,
+    "substeps_taken": 11,
+    "sample_count": 31,
+    "stable": true,
+    "warnings": [],
+    "conservation": {
+      "energy_expected_conserved": false,
+      "initial_energy_j": 7.999999999999999,
+      "final_energy_j": 5.264490495663965,
+      "max_energy_drift_j": 2.735509504336034,
+      "relative_energy_drift": 0.3419386880420043,
+      "momentum_expected_conserved": false,
+      "initial_momentum_kg_m_s": {
+        "x": 3.4641016151377544,
+        "y": 2.0
+      },
+      "final_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "max_momentum_drift_kg_m_s": 3.9999999999999996,
+      "angular_momentum_expected_conserved": false,
+      "initial_angular_momentum_kg_m2_s": 0.0,
+      "final_angular_momentum_kg_m2_s": 0.0,
+      "max_angular_momentum_drift_kg_m2_s": 1.1102230246251565e-16
+    },
+    "derived_metrics": {
+      "critical_slip_angle_rad": 0.5763752205911837,
+      "driving_force_n": -4.903325,
+      "kinetic_friction_n": 2.5478424078067996,
+      "max_static_friction_n": 5.520325216914732,
+      "normal_force_n": 8.492808026022665
+    },
+    "events": [
+      {
+        "t_s": 0.5368286311496755,
+        "kind": "static_lock",
+        "description": "Block stopped at s = 1.0737 m and locked under static friction"
+      }
+    ]
+  }
+}

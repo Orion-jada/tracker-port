@@ -1,0 +1,31 @@
+# Development-only browser preview bridge.
+#
+# Exposes the real `tracker-simulation` crate to the Vite dev server as a tiny
+# JSON-in / JSON-out WebAssembly module so the Simulation workspace can be
+# previewed in an ordinary browser with real Rust physics. It contains no
+# physics of its own and is never bundled into the Mac app (see
+# frontend/src/lib/sim/host.ts and SIMULATION_UI.md). The official
+# wasm-bindgen glue for the Chromebook build remains owned by the simulation
+# engine team; this shim can be deleted once that lands.
+[package]
+name = "sim-preview-bridge"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "lib.rs"
+
+[dependencies]
+tracker-simulation = { path = "../../../crates/simulation" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+
+# Stand-alone: not a member of the root Cargo workspace.
+[workspace]

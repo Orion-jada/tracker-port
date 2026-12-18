@@ -1,0 +1,863 @@
+{
+  "id": "preset_rc",
+  "name": "RC Charging Circuit",
+  "model_type": "circuit",
+  "bodies": [],
+  "system": [
+    {
+      "t_s": 0.0,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.0,
+      "total_energy_j": 0.0,
+      "dissipated_energy_j": 0.0
+    },
+    {
+      "t_s": 0.025,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.0006116136696227959,
+      "total_energy_j": 0.0006116136696227959,
+      "dissipated_energy_j": 0.004918366753592082
+    },
+    {
+      "t_s": 0.05,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.0019352265218271938,
+      "total_energy_j": 0.0019352265218271938,
+      "dissipated_energy_j": 0.00790150698535697
+    },
+    {
+      "t_s": 0.07500000000000001,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.0034799631833300065,
+      "total_energy_j": 0.0034799631833300065,
+      "dissipated_energy_j": 0.009710872998144628
+    },
+    {
+      "t_s": 0.1,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.0049947050111715996,
+      "total_energy_j": 0.0049947050111715996,
+      "dissipated_energy_j": 0.010808308959542342
+    },
+    {
+      "t_s": 0.125,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.006363442561293982,
+      "total_energy_j": 0.006363442561293982,
+      "dissipated_energy_j": 0.011473937517201264
+    },
+    {
+      "t_s": 0.15000000000000002,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.007544084350887555,
+      "total_energy_j": 0.007544084350887555,
+      "dissipated_energy_j": 0.011877661645401702
+    },
+    {
+      "t_s": 0.17500000000000002,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.008533118706517852,
+      "total_energy_j": 0.008533118706517852,
+      "dissipated_energy_j": 0.01212253270722102
+    },
+    {
+      "t_s": 0.2,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.009345563405193857,
+      "total_energy_j": 0.009345563405193857,
+      "dissipated_energy_j": 0.012271054513890822
+    },
+    {
+      "t_s": 0.225,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.01000388184268142,
+      "total_energy_j": 0.01000388184268142,
+      "dissipated_energy_j": 0.012361137543271972
+    },
+    {
+      "t_s": 0.25,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.0105320993718911,
+      "total_energy_j": 0.0105320993718911,
+      "dissipated_energy_j": 0.012415775662511432
+    },
+    {
+      "t_s": 0.275,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.010952888112813112,
+      "total_energy_j": 0.010952888112813112,
+      "dissipated_energy_j": 0.0124489153570192
+    },
+    {
+      "t_s": 0.30000000000000004,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.011286307693011732,
+      "total_energy_j": 0.011286307693011732,
+      "dissipated_energy_j": 0.01246901559779167
+    },
+    {
+      "t_s": 0.325,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.011549437794119167,
+      "total_energy_j": 0.011549437794119167,
+      "dissipated_energy_j": 0.01248120701008778
+    },
+    {
+      "t_s": 0.35000000000000003,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.011756463939011468,
+      "total_energy_j": 0.011756463939011468,
+      "dissipated_energy_j": 0.01248860147543057
+    },
+    {
+      "t_s": 0.375,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.01191896990822662,
+      "total_energy_j": 0.01191896990822662,
+      "dissipated_energy_j": 0.012493086445373154
+    },
+    {
+      "t_s": 0.4,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.01204630231063043,
+      "total_energy_j": 0.01204630231063043,
+      "dissipated_energy_j": 0.012495806717151219
+    },
+    {
+      "t_s": 0.42500000000000004,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.012145937506887652,
+      "total_energy_j": 0.012145937506887652,
+      "dissipated_energy_j": 0.012497456645387367
+    },
+    {
+      "t_s": 0.45,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.012223817709095025,
+      "total_energy_j": 0.012223817709095025,
+      "dissipated_energy_j": 0.012498457377448917
+    },
+    {
+      "t_s": 0.47500000000000003,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.012284643267795582,
+      "total_energy_j": 0.012284643267795582,
+      "dissipated_energy_j": 0.012499064352126405
+    },
+    {
+      "t_s": 0.5,
+      "com_position_m": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_velocity_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "com_acceleration_m_s2": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "total_angular_momentum_kg_m2_s": 0.0,
+      "kinetic_j": 0.0,
+      "potential_j": 0.012332118824144894,
+      "total_energy_j": 0.012332118824144894,
+      "dissipated_energy_j": 0.012499432500877969
+    }
+  ],
+  "circuit": [
+    {
+      "t_s": 0.0,
+      "charge_c": 0.0,
+      "current_a": 0.049999999999999996,
+      "source_voltage_v": 5.0,
+      "vr_v": 5.0,
+      "vc_v": 0.0,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.0,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.0,
+      "dissipated_energy_j": 0.0,
+      "power_resistor_w": 0.24999999999999997,
+      "power_source_w": 0.24999999999999997
+    },
+    {
+      "t_s": 0.025,
+      "charge_c": 0.0011059960846429755,
+      "current_a": 0.03894003915357024,
+      "source_voltage_v": 5.0,
+      "vr_v": 3.894003915357024,
+      "vc_v": 1.1059960846429755,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.0006116136696227959,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.0006116136696227959,
+      "dissipated_energy_j": 0.004918366753592082,
+      "power_resistor_w": 0.15163266492815836,
+      "power_source_w": 0.19470019576785122
+    },
+    {
+      "t_s": 0.05,
+      "charge_c": 0.001967346701436833,
+      "current_a": 0.03032653298563167,
+      "source_voltage_v": 5.0,
+      "vr_v": 3.032653298563167,
+      "vc_v": 1.967346701436833,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.0019352265218271938,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.0019352265218271938,
+      "dissipated_energy_j": 0.00790150698535697,
+      "power_resistor_w": 0.09196986029286057,
+      "power_source_w": 0.15163266492815836
+    },
+    {
+      "t_s": 0.07500000000000001,
+      "charge_c": 0.002638167236294927,
+      "current_a": 0.02361832763705073,
+      "source_voltage_v": 5.0,
+      "vr_v": 2.361832763705073,
+      "vc_v": 2.638167236294927,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.0034799631833300065,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.0034799631833300065,
+      "dissipated_energy_j": 0.009710872998144628,
+      "power_resistor_w": 0.05578254003710743,
+      "power_source_w": 0.11809163818525364
+    },
+    {
+      "t_s": 0.1,
+      "charge_c": 0.003160602794142788,
+      "current_a": 0.018393972058572114,
+      "source_voltage_v": 5.0,
+      "vr_v": 1.8393972058572114,
+      "vc_v": 3.1606027941427883,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.0049947050111715996,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.0049947050111715996,
+      "dissipated_energy_j": 0.010808308959542342,
+      "power_resistor_w": 0.03383382080915317,
+      "power_source_w": 0.09196986029286057
+    },
+    {
+      "t_s": 0.125,
+      "charge_c": 0.0035674760156990497,
+      "current_a": 0.014325239843009504,
+      "source_voltage_v": 5.0,
+      "vr_v": 1.4325239843009505,
+      "vc_v": 3.5674760156990497,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.006363442561293982,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.006363442561293982,
+      "dissipated_energy_j": 0.011473937517201264,
+      "power_resistor_w": 0.020521249655974697,
+      "power_source_w": 0.07162619921504752
+    },
+    {
+      "t_s": 0.15000000000000002,
+      "charge_c": 0.003884349199257851,
+      "current_a": 0.011156508007421488,
+      "source_voltage_v": 5.0,
+      "vr_v": 1.1156508007421488,
+      "vc_v": 3.884349199257851,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.007544084350887555,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.007544084350887555,
+      "dissipated_energy_j": 0.011877661645401702,
+      "power_resistor_w": 0.012446767091965977,
+      "power_source_w": 0.05578254003710744
+    },
+    {
+      "t_s": 0.17500000000000002,
+      "charge_c": 0.004131130282747774,
+      "current_a": 0.008688697172522256,
+      "source_voltage_v": 5.0,
+      "vr_v": 0.8688697172522255,
+      "vc_v": 4.131130282747774,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.008533118706517852,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.008533118706517852,
+      "dissipated_energy_j": 0.01212253270722102,
+      "power_resistor_w": 0.007549345855579624,
+      "power_source_w": 0.04344348586261128
+    },
+    {
+      "t_s": 0.2,
+      "charge_c": 0.004323323583816936,
+      "current_a": 0.006766764161830635,
+      "source_voltage_v": 5.0,
+      "vr_v": 0.6766764161830635,
+      "vc_v": 4.323323583816936,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.009345563405193857,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.009345563405193857,
+      "dissipated_energy_j": 0.012271054513890822,
+      "power_resistor_w": 0.0045789097221835455,
+      "power_source_w": 0.033833820809153176
+    },
+    {
+      "t_s": 0.225,
+      "charge_c": 0.004473003877190678,
+      "current_a": 0.005269961228093216,
+      "source_voltage_v": 5.0,
+      "vr_v": 0.5269961228093216,
+      "vc_v": 4.473003877190679,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.01000388184268142,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.01000388184268142,
+      "dissipated_energy_j": 0.012361137543271972,
+      "power_resistor_w": 0.002777249134560576,
+      "power_source_w": 0.02634980614046608
+    },
+    {
+      "t_s": 0.25,
+      "charge_c": 0.004589575006880506,
+      "current_a": 0.00410424993119494,
+      "source_voltage_v": 5.0,
+      "vr_v": 0.410424993119494,
+      "vc_v": 4.589575006880506,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.0105320993718911,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.0105320993718911,
+      "dissipated_energy_j": 0.012415775662511432,
+      "power_resistor_w": 0.0016844867497713668,
+      "power_source_w": 0.020521249655974697
+    },
+    {
+      "t_s": 0.275,
+      "charge_c": 0.004680360693966462,
+      "current_a": 0.0031963930603353783,
+      "source_voltage_v": 5.0,
+      "vr_v": 0.31963930603353785,
+      "vc_v": 4.680360693966462,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.010952888112813112,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.010952888112813112,
+      "dissipated_energy_j": 0.0124489153570192,
+      "power_resistor_w": 0.0010216928596160166,
+      "power_source_w": 0.015981965301676893
+    },
+    {
+      "t_s": 0.30000000000000004,
+      "charge_c": 0.004751064658160681,
+      "current_a": 0.002489353418393196,
+      "source_voltage_v": 5.0,
+      "vr_v": 0.24893534183931962,
+      "vc_v": 4.75106465816068,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.011286307693011732,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.011286307693011732,
+      "dissipated_energy_j": 0.01246901559779167,
+      "power_resistor_w": 0.0006196880441665891,
+      "power_source_w": 0.012446767091965981
+    },
+    {
+      "t_s": 0.325,
+      "charge_c": 0.00480612896084139,
+      "current_a": 0.0019387103915861003,
+      "source_voltage_v": 5.0,
+      "vr_v": 0.19387103915861004,
+      "vc_v": 4.80612896084139,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.011549437794119167,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.011549437794119167,
+      "dissipated_energy_j": 0.01248120701008778,
+      "power_resistor_w": 0.00037585979824439304,
+      "power_source_w": 0.009693551957930502
+    },
+    {
+      "t_s": 0.35000000000000003,
+      "charge_c": 0.004849013082888407,
+      "current_a": 0.0015098691711159249,
+      "source_voltage_v": 5.0,
+      "vr_v": 0.15098691711159248,
+      "vc_v": 4.8490130828884075,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.011756463939011468,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.011756463939011468,
+      "dissipated_energy_j": 0.01248860147543057,
+      "power_resistor_w": 0.00022797049138862898,
+      "power_source_w": 0.007549345855579624
+    },
+    {
+      "t_s": 0.375,
+      "charge_c": 0.004882411270719955,
+      "current_a": 0.0011758872928004553,
+      "source_voltage_v": 5.0,
+      "vr_v": 0.11758872928004553,
+      "vc_v": 4.882411270719954,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.01191896990822662,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.01191896990822662,
+      "dissipated_energy_j": 0.012493086445373154,
+      "power_resistor_w": 0.00013827109253695838,
+      "power_source_w": 0.005879436464002277
+    },
+    {
+      "t_s": 0.4,
+      "charge_c": 0.00490842180555633,
+      "current_a": 0.0009157819444367088,
+      "source_voltage_v": 5.0,
+      "vr_v": 0.09157819444367088,
+      "vc_v": 4.90842180555633,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.01204630231063043,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.01204630231063043,
+      "dissipated_energy_j": 0.012495806717151219,
+      "power_resistor_w": 0.00008386565697562792,
+      "power_source_w": 0.004578909722183544
+    },
+    {
+      "t_s": 0.42500000000000004,
+      "charge_c": 0.004928678830455004,
+      "current_a": 0.0007132116954499628,
+      "source_voltage_v": 5.0,
+      "vr_v": 0.07132116954499627,
+      "vc_v": 4.928678830455004,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.012145937506887652,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.012145937506887652,
+      "dissipated_energy_j": 0.012497456645387367,
+      "power_resistor_w": 0.00005086709225266104,
+      "power_source_w": 0.003566058477249814
+    },
+    {
+      "t_s": 0.45,
+      "charge_c": 0.0049444550173087885,
+      "current_a": 0.0005554498269121152,
+      "source_voltage_v": 5.0,
+      "vr_v": 0.055544982691211525,
+      "vc_v": 4.944455017308789,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.012223817709095025,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.012223817709095025,
+      "dissipated_energy_j": 0.012498457377448917,
+      "power_resistor_w": 0.00003085245102166988,
+      "power_source_w": 0.002777249134560576
+    },
+    {
+      "t_s": 0.47500000000000003,
+      "charge_c": 0.004956741523984397,
+      "current_a": 0.00043258476015603167,
+      "source_voltage_v": 5.0,
+      "vr_v": 0.04325847601560317,
+      "vc_v": 4.956741523984397,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.012284643267795582,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.012284643267795582,
+      "dissipated_energy_j": 0.012499064352126405,
+      "power_resistor_w": 0.000018712957471925143,
+      "power_source_w": 0.0021629238007801585
+    },
+    {
+      "t_s": 0.5,
+      "charge_c": 0.004966310265004573,
+      "current_a": 0.0003368973499542733,
+      "source_voltage_v": 5.0,
+      "vr_v": 0.03368973499542733,
+      "vc_v": 4.966310265004573,
+      "vl_v": 0.0,
+      "capacitor_energy_j": 0.012332118824144894,
+      "inductor_energy_j": 0.0,
+      "total_stored_energy_j": 0.012332118824144894,
+      "dissipated_energy_j": 0.012499432500877969,
+      "power_resistor_w": 0.00001134998244062121,
+      "power_source_w": 0.0016844867497713665
+    }
+  ],
+  "diagnostics": {
+    "solver_used": "analytical",
+    "analytical": true,
+    "physics_dt_s": 0.0,
+    "substeps_taken": 0,
+    "sample_count": 21,
+    "stable": true,
+    "warnings": [],
+    "conservation": {
+      "energy_expected_conserved": false,
+      "initial_energy_j": 0.0,
+      "final_energy_j": 0.012332118824144894,
+      "max_energy_drift_j": 0.012332118824144894,
+      "relative_energy_drift": 1.0,
+      "momentum_expected_conserved": false,
+      "initial_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "final_momentum_kg_m_s": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "max_momentum_drift_kg_m_s": 0.0,
+      "angular_momentum_expected_conserved": false,
+      "initial_angular_momentum_kg_m2_s": 0.0,
+      "final_angular_momentum_kg_m2_s": 0.0,
+      "max_angular_momentum_drift_kg_m2_s": 0.0
+    },
+    "derived_metrics": {
+      "time_constant_s": 0.1
+    },
+    "events": []
+  }
+}

@@ -1,0 +1,9 @@
+case,raw_frame,filtered_frame,same_value,peak_flagged,candidates
+scen-1-1,129,129,True,True,2
+scen-1-2,129,129,True,True,1
+scen-2-1,181,181,True,True,4
+scen-2-2,181,181,True,True,3
+scen-3-1,134,134,True,True,4
+scen-3-2,134,134,True,True,5
+scen-4-1,55,55,True,True,4
+scen-4-2,55,55,True,True,2

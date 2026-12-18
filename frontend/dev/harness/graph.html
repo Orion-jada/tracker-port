@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="color-scheme" content="dark" />
+    <title>Graph harness (dev only)</title>
+    <style>
+      body { margin: 12px; font: 12px -apple-system, system-ui, sans-serif; }
+      body.dark { background: #1c1c1e; color: #ddd; }
+      body.light { background: #f5f5f7; color: #222; }
+      .grid { display: flex; flex-wrap: wrap; gap: 12px; }
+      figure { margin: 0; }
+      figcaption { margin-bottom: 4px; opacity: 0.7; }
+      img { background: white; }
+    </style>
+  </head>
+  <body>
+    <div class="grid" id="grid"></div>
+    <script type="module" src="./graph.ts"></script>
+  </body>
+</html>

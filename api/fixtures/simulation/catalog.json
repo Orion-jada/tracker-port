@@ -1,0 +1,1355 @@
+{
+  "models": [
+    {
+      "model_type": "constant_acceleration",
+      "phase": 1,
+      "category": "Core Mechanics",
+      "title": "Constant Velocity & Acceleration",
+      "description": "1D or 2D kinematics under constant net acceleration.",
+      "implemented": true,
+      "supported_solvers": [
+        "auto",
+        "analytical",
+        "rk4",
+        "velocity_verlet",
+        "symplectic_euler",
+        "adaptive_rk45"
+      ],
+      "default_solver": "analytical",
+      "supports_experiment_overlay": true,
+      "supports_ic_derivation": true,
+      "parameters": [
+        {
+          "key": "mass_kg",
+          "label": "Mass",
+          "unit": "kg",
+          "default_value": 1.0,
+          "min": 1e-6,
+          "description": "Object mass"
+        },
+        {
+          "key": "x0_m",
+          "label": "Initial x",
+          "unit": "m",
+          "default_value": 0.0,
+          "description": "Initial horizontal position"
+        },
+        {
+          "key": "y0_m",
+          "label": "Initial y",
+          "unit": "m",
+          "default_value": 0.0,
+          "description": "Initial vertical position"
+        },
+        {
+          "key": "vx0_m_s",
+          "label": "Initial vx",
+          "unit": "m/s",
+          "default_value": 2.0,
+          "description": "Initial horizontal velocity"
+        },
+        {
+          "key": "vy0_m_s",
+          "label": "Initial vy",
+          "unit": "m/s",
+          "default_value": 0.0,
+          "description": "Initial vertical velocity"
+        },
+        {
+          "key": "ax_m_s2",
+          "label": "Acceleration ax",
+          "unit": "m/s²",
+          "default_value": 0.0,
+          "description": "Constant horizontal acceleration"
+        },
+        {
+          "key": "ay_m_s2",
+          "label": "Acceleration ay",
+          "unit": "m/s²",
+          "default_value": -9.80665,
+          "description": "Constant vertical acceleration"
+        }
+      ]
+    },
+    {
+      "model_type": "projectile",
+      "phase": 1,
+      "category": "Core Mechanics",
+      "title": "Projectile Motion & Air Drag",
+      "description": "2D projectile motion with gravity, linear/quadratic drag, wind, and optional ground bounce.",
+      "implemented": true,
+      "supported_solvers": [
+        "auto",
+        "analytical",
+        "rk4",
+        "adaptive_rk45",
+        "velocity_verlet"
+      ],
+      "default_solver": "auto",
+      "supports_experiment_overlay": true,
+      "supports_ic_derivation": true,
+      "parameters": [
+        {
+          "key": "mass_kg",
+          "label": "Mass",
+          "unit": "kg",
+          "default_value": 0.2,
+          "min": 1e-6,
+          "description": "Projectile mass"
+        },
+        {
+          "key": "vx0_m_s",
+          "label": "Initial vx",
+          "unit": "m/s",
+          "default_value": 5.0,
+          "description": "Initial horizontal velocity"
+        },
+        {
+          "key": "vy0_m_s",
+          "label": "Initial vy",
+          "unit": "m/s",
+          "default_value": 8.0,
+          "description": "Initial vertical velocity"
+        },
+        {
+          "key": "gravity_m_s2",
+          "label": "Gravity g",
+          "unit": "m/s²",
+          "default_value": 9.80665,
+          "min": 0.0,
+          "description": "Downward gravitational acceleration"
+        },
+        {
+          "key": "linear_drag_kg_s",
+          "label": "Linear drag b",
+          "unit": "kg/s",
+          "default_value": 0.0,
+          "min": 0.0,
+          "description": "Stokes linear drag coefficient"
+        },
+        {
+          "key": "quadratic_drag_kg_m",
+          "label": "Quadratic drag c₂",
+          "unit": "kg/m",
+          "default_value": 0.0,
+          "min": 0.0,
+          "description": "Rayleigh quadratic drag coefficient"
+        },
+        {
+          "key": "restitution",
+          "label": "Restitution e",
+          "unit": "",
+          "default_value": 0.0,
+          "min": 0.0,
+          "max": 1.0,
+          "description": "Coefficient of restitution at ground_y_m"
+        }
+      ]
+    },
+    {
+      "model_type": "free_fall",
+      "phase": 1,
+      "category": "Core Mechanics",
+      "title": "1D Free Fall & Terminal Velocity",
+      "description": "Vertical drop or toss with exact analytical linear and pure-quadratic air resistance.",
+      "implemented": true,
+      "supported_solvers": [
+        "auto",
+        "analytical",
+        "rk4",
+        "adaptive_rk45"
+      ],
+      "default_solver": "auto",
+      "supports_experiment_overlay": true,
+      "supports_ic_derivation": true,
+      "parameters": [
+        {
+          "key": "mass_kg",
+          "label": "Mass",
+          "unit": "kg",
+          "default_value": 0.2,
+          "min": 1e-6,
+          "description": "Object mass"
+        },
+        {
+          "key": "y0_m",
+          "label": "Initial height y₀",
+          "unit": "m",
+          "default_value": 10.0,
+          "description": "Initial height"
+        },
+        {
+          "key": "vy0_m_s",
+          "label": "Initial vy",
+          "unit": "m/s",
+          "default_value": 0.0,
+          "description": "Initial vertical velocity"
+        },
+        {
+          "key": "gravity_m_s2",
+          "label": "Gravity g",
+          "unit": "m/s²",
+          "default_value": 9.80665,
+          "min": 0.0,
+          "description": "Gravitational acceleration"
+        },
+        {
+          "key": "linear_drag_kg_s",
+          "label": "Linear drag b",
+          "unit": "kg/s",
+          "default_value": 0.0,
+          "min": 0.0,
+          "description": "Linear air resistance"
+        },
+        {
+          "key": "quadratic_drag_kg_m",
+          "label": "Quadratic drag c₂",
+          "unit": "kg/m",
+          "default_value": 0.0,
+          "min": 0.0,
+          "description": "Quadratic air resistance"
+        }
+      ]
+    },
+    {
+      "model_type": "inclined_plane",
+      "phase": 1,
+      "category": "Core Mechanics",
+      "title": "Inclined Plane with Friction",
+      "description": "Block on an incline with exact static & kinetic friction stick-slip locking.",
+      "implemented": true,
+      "supported_solvers": [
+        "auto",
+        "analytical"
+      ],
+      "default_solver": "analytical",
+      "supports_experiment_overlay": true,
+      "supports_ic_derivation": true,
+      "parameters": [
+        {
+          "key": "mass_kg",
+          "label": "Mass",
+          "unit": "kg",
+          "default_value": 1.0,
+          "min": 1e-6,
+          "description": "Block mass"
+        },
+        {
+          "key": "incline_angle_rad",
+          "label": "Incline angle θ",
+          "unit": "rad",
+          "default_value": 0.5235987755982989,
+          "min": -1.55,
+          "max": 1.55,
+          "description": "Angle of +s axis above horizontal"
+        },
+        {
+          "key": "mu_static",
+          "label": "Static friction μₛ",
+          "unit": "",
+          "default_value": 0.4,
+          "min": 0.0,
+          "description": "Coefficient of static friction"
+        },
+        {
+          "key": "mu_kinetic",
+          "label": "Kinetic friction μₖ",
+          "unit": "",
+          "default_value": 0.25,
+          "min": 0.0,
+          "description": "Coefficient of kinetic friction"
+        },
+        {
+          "key": "applied_force_n",
+          "label": "Applied force",
+          "unit": "N",
+          "default_value": 0.0,
+          "description": "External force along +s"
+        }
+      ]
+    },
+    {
+      "model_type": "spring_mass",
+      "phase": 1,
+      "category": "Core Mechanics",
+      "title": "Spring-Mass Oscillator",
+      "description": "1D horizontal/vertical/angled or 2D spring-mass system with damping and gravity.",
+      "implemented": true,
+      "supported_solvers": [
+        "auto",
+        "analytical",
+        "velocity_verlet",
+        "rk4",
+        "adaptive_rk45"
+      ],
+      "default_solver": "auto",
+      "supports_experiment_overlay": true,
+      "supports_ic_derivation": true,
+      "parameters": [
+        {
+          "key": "mass_kg",
+          "label": "Mass",
+          "unit": "kg",
+          "default_value": 0.5,
+          "min": 1e-6,
+          "description": "Oscillating mass"
+        },
+        {
+          "key": "stiffness_n_m",
+          "label": "Spring constant k",
+          "unit": "N/m",
+          "default_value": 20.0,
+          "min": 1e-6,
+          "description": "Hookean stiffness"
+        },
+        {
+          "key": "damping_kg_s",
+          "label": "Damping b",
+          "unit": "kg/s",
+          "default_value": 0.0,
+          "min": 0.0,
+          "description": "Viscous damping coefficient"
+        },
+        {
+          "key": "rest_length_m",
+          "label": "Rest length L₀",
+          "unit": "m",
+          "default_value": 0.0,
+          "min": 0.0,
+          "description": "Unstretched spring length"
+        },
+        {
+          "key": "gravity_m_s2",
+          "label": "Gravity g",
+          "unit": "m/s²",
+          "default_value": 0.0,
+          "min": 0.0,
+          "description": "Downward gravity (use 9.81 for hanging spring)"
+        }
+      ]
+    },
+    {
+      "model_type": "pendulum",
+      "phase": 1,
+      "category": "Core Mechanics",
+      "title": "Simple & Damped Pendulum",
+      "description": "Exact nonlinear pendulum with AGM period diagnostics and optional small-angle comparison.",
+      "implemented": true,
+      "supported_solvers": [
+        "auto",
+        "analytical",
+        "velocity_verlet",
+        "rk4",
+        "adaptive_rk45"
+      ],
+      "default_solver": "auto",
+      "supports_experiment_overlay": true,
+      "supports_ic_derivation": true,
+      "parameters": [
+        {
+          "key": "mass_kg",
+          "label": "Bob mass",
+          "unit": "kg",
+          "default_value": 0.5,
+          "min": 1e-6,
+          "description": "Pendulum bob mass"
+        },
+        {
+          "key": "length_m",
+          "label": "Length L",
+          "unit": "m",
+          "default_value": 1.0,
+          "min": 0.0001,
+          "description": "Pivot-to-bob length"
+        },
+        {
+          "key": "gravity_m_s2",
+          "label": "Gravity g",
+          "unit": "m/s²",
+          "default_value": 9.80665,
+          "min": 0.0,
+          "description": "Gravitational acceleration"
+        },
+        {
+          "key": "damping_n_m_s",
+          "label": "Angular damping",
+          "unit": "N·m·s",
+          "default_value": 0.0,
+          "min": 0.0,
+          "description": "Viscous rotational damping"
+        },
+        {
+          "key": "theta0_rad",
+          "label": "Initial angle θ₀",
+          "unit": "rad",
+          "default_value": 0.5,
+          "description": "Initial angle CCW from straight down"
+        },
+        {
+          "key": "omega0_rad_s",
+          "label": "Initial ω₀",
+          "unit": "rad/s",
+          "default_value": 0.0,
+          "description": "Initial angular velocity"
+        }
+      ]
+    },
+    {
+      "model_type": "collision",
+      "phase": 1,
+      "category": "Core Mechanics",
+      "title": "Elastic & Inelastic Collisions",
+      "description": "Event-driven 1D/2D multi-body collisions with configurable restitution and wall bounds.",
+      "implemented": true,
+      "supported_solvers": [
+        "auto",
+        "analytical"
+      ],
+      "default_solver": "analytical",
+      "supports_experiment_overlay": true,
+      "supports_ic_derivation": true,
+      "parameters": [
+        {
+          "key": "restitution",
+          "label": "Restitution e",
+          "unit": "",
+          "default_value": 1.0,
+          "min": 0.0,
+          "max": 1.0,
+          "description": "1 = elastic, 0 = perfectly inelastic"
+        },
+        {
+          "key": "gravity_m_s2",
+          "label": "Gravity g",
+          "unit": "m/s²",
+          "default_value": 0.0,
+          "min": 0.0,
+          "description": "Optional vertical gravity for 2D collisions"
+        }
+      ]
+    },
+    {
+      "model_type": "uniform_circular_motion",
+      "phase": 1,
+      "category": "Core Mechanics",
+      "title": "Uniform Circular Motion",
+      "description": "Constant angular speed circular trajectory with centripetal force and angular momentum.",
+      "implemented": true,
+      "supported_solvers": [
+        "auto",
+        "analytical"
+      ],
+      "default_solver": "analytical",
+      "supports_experiment_overlay": true,
+      "supports_ic_derivation": true,
+      "parameters": [
+        {
+          "key": "mass_kg",
+          "label": "Mass",
+          "unit": "kg",
+          "default_value": 0.5,
+          "min": 1e-6,
+          "description": "Object mass"
+        },
+        {
+          "key": "radius_m",
+          "label": "Radius R",
+          "unit": "m",
+          "default_value": 1.0,
+          "min": 1e-6,
+          "description": "Circular orbit radius"
+        },
+        {
+          "key": "theta0_rad",
+          "label": "Initial angle θ₀",
+          "unit": "rad",
+          "default_value": 0.0,
+          "description": "Initial polar angle from +x"
+        },
+        {
+          "key": "omega_rad_s",
+          "label": "Angular velocity ω",
+          "unit": "rad/s",
+          "default_value": 3.0,
+          "description": "Constant angular velocity (CCW positive)"
+        }
+      ]
+    },
+    {
+      "model_type": "coupled_springs",
+      "phase": 2,
+      "category": "Advanced Mechanics",
+      "title": "Coupled Springs & Normal Modes",
+      "description": "1D chain of N masses connected by N+1 springs with normal-mode frequency diagnostics.",
+      "implemented": true,
+      "supported_solvers": [
+        "auto",
+        "velocity_verlet",
+        "rk4",
+        "adaptive_rk45"
+      ],
+      "default_solver": "velocity_verlet",
+      "supports_experiment_overlay": true,
+      "supports_ic_derivation": false,
+      "parameters": []
+    },
+    {
+      "model_type": "driven_oscillator",
+      "phase": 2,
+      "category": "Advanced Mechanics",
+      "title": "Driven Oscillator & Resonance",
+      "description": "Damped sinusoidally driven oscillator with analytical transient + steady-state response and Q factor.",
+      "implemented": true,
+      "supported_solvers": [
+        "auto",
+        "analytical",
+        "rk4",
+        "adaptive_rk45"
+      ],
+      "default_solver": "analytical",
+      "supports_experiment_overlay": true,
+      "supports_ic_derivation": false,
+      "parameters": [
+        {
+          "key": "mass_kg",
+          "label": "Mass",
+          "unit": "kg",
+          "default_value": 1.0,
+          "min": 1e-6,
+          "description": "Oscillator mass"
+        },
+        {
+          "key": "stiffness_n_m",
+          "label": "Stiffness k",
+          "unit": "N/m",
+          "default_value": 16.0,
+          "min": 1e-6,
+          "description": "Spring stiffness"
+        },
+        {
+          "key": "damping_kg_s",
+          "label": "Damping b",
+          "unit": "kg/s",
+          "default_value": 0.8,
+          "min": 0.0,
+          "description": "Viscous damping"
+        },
+        {
+          "key": "drive_amplitude_n",
+          "label": "Drive force F₀",
+          "unit": "N",
+          "default_value": 2.0,
+          "description": "Sinusoidal driving amplitude"
+        },
+        {
+          "key": "drive_omega_rad_s",
+          "label": "Drive ω_d",
+          "unit": "rad/s",
+          "default_value": 4.0,
+          "min": 0.0,
+          "description": "Driving angular frequency"
+        }
+      ]
+    },
+    {
+      "model_type": "rotational_dynamics",
+      "phase": 2,
+      "category": "Advanced Mechanics",
+      "title": "Rotational Dynamics & Torque",
+      "description": "Fixed-axis rigid body with constant, viscous, torsional-spring, and harmonic torques.",
+      "implemented": true,
+      "supported_solvers": [
+        "auto",
+        "analytical",
+        "velocity_verlet",
+        "rk4",
+        "adaptive_rk45"
+      ],
+      "default_solver": "auto",
+      "supports_experiment_overlay": true,
+      "supports_ic_derivation": false,
+      "parameters": [
+        {
+          "key": "moment_of_inertia_kg_m2",
+          "label": "Moment of inertia I",
+          "unit": "kg·m²",
+          "default_value": 0.5,
+          "min": 1e-6,
+          "description": "Rotational inertia"
+        },
+        {
+          "key": "radius_m",
+          "label": "Reference radius R",
+          "unit": "m",
+          "default_value": 0.25,
+          "min": 1e-6,
+          "description": "Rim marker radius"
+        },
+        {
+          "key": "constant_torque_n_m",
+          "label": "Constant torque τ₀",
+          "unit": "N·m",
+          "default_value": 1.0,
+          "description": "Net constant torque"
+        },
+        {
+          "key": "viscous_damping_n_m_s",
+          "label": "Viscous damping",
+          "unit": "N·m·s",
+          "default_value": 0.0,
+          "min": 0.0,
+          "description": "Angular drag coefficient"
+        },
+        {
+          "key": "torsion_stiffness_n_m_rad",
+          "label": "Torsion stiffness κ",
+          "unit": "N·m/rad",
+          "default_value": 0.0,
+          "min": 0.0,
+          "description": "Torsional restoring constant"
+        }
+      ]
+    },
+    {
+      "model_type": "rolling_without_slipping",
+      "phase": 2,
+      "category": "Advanced Mechanics",
+      "title": "Rolling Without Slipping",
+      "description": "Rigid body (hoop, disk, sphere) rolling on an incline with static-friction no-slip verification.",
+      "implemented": true,
+      "supported_solvers": [
+        "auto",
+        "analytical"
+      ],
+      "default_solver": "analytical",
+      "supports_experiment_overlay": true,
+      "supports_ic_derivation": true,
+      "parameters": [
+        {
+          "key": "mass_kg",
+          "label": "Mass",
+          "unit": "kg",
+          "default_value": 1.0,
+          "min": 1e-6,
+          "description": "Body mass"
+        },
+        {
+          "key": "radius_m",
+          "label": "Radius R",
+          "unit": "m",
+          "default_value": 0.1,
+          "min": 1e-6,
+          "description": "Rolling radius"
+        },
+        {
+          "key": "shape_factor",
+          "label": "Shape factor β = I/mR²",
+          "unit": "",
+          "default_value": 0.5,
+          "min": 0.0,
+          "max": 2.0,
+          "description": "0.4 solid sphere, 0.5 disk, 1.0 hoop"
+        },
+        {
+          "key": "incline_angle_rad",
+          "label": "Incline angle θ",
+          "unit": "rad",
+          "default_value": 0.5235987755982989,
+          "min": -1.55,
+          "max": 1.55,
+          "description": "Incline angle"
+        }
+      ]
+    },
+    {
+      "model_type": "orbital_nbody",
+      "phase": 2,
+      "category": "Advanced Mechanics",
+      "title": "Gravitational Orbits & N-Body",
+      "description": "Newtonian gravitational attraction for 2-body Keplerian orbits and N-body systems.",
+      "implemented": true,
+      "supported_solvers": [
+        "auto",
+        "velocity_verlet",
+        "rk4",
+        "adaptive_rk45",
+        "symplectic_euler"
+      ],
+      "default_solver": "velocity_verlet",
+      "supports_experiment_overlay": true,
+      "supports_ic_derivation": false,
+      "parameters": [
+        {
+          "key": "gravitational_constant",
+          "label": "Constant G",
+          "unit": "N·m²/kg²",
+          "default_value": 6.6743e-11,
+          "min": 1e-20,
+          "description": "Newtonian G (configurable for normalized units)"
+        },
+        {
+          "key": "softening_m",
+          "label": "Softening ε",
+          "unit": "m",
+          "default_value": 0.0,
+          "min": 0.0,
+          "description": "Optional Plummer softening length"
+        }
+      ]
+    },
+    {
+      "model_type": "force_field",
+      "phase": 2,
+      "category": "Advanced Mechanics",
+      "title": "Configurable Force Fields",
+      "description": "Particle motion under arbitrary superpositions of uniform, gravitational, inverse-square, harmonic, and drag fields.",
+      "implemented": true,
+      "supported_solvers": [
+        "auto",
+        "velocity_verlet",
+        "rk4",
+        "adaptive_rk45"
+      ],
+      "default_solver": "auto",
+      "supports_experiment_overlay": true,
+      "supports_ic_derivation": false,
+      "parameters": [
+        {
+          "key": "mass_kg",
+          "label": "Mass",
+          "unit": "kg",
+          "default_value": 1.0,
+          "min": 1e-6,
+          "description": "Particle mass"
+        }
+      ]
+    },
+    {
+      "model_type": "custom_ode",
+      "phase": 2,
+      "category": "Advanced Mechanics",
+      "title": "Custom Mathematical Model",
+      "description": "Safe bytecode-compiled equations for a_x, a_y (or F_x, F_y) and optional U(x, y) with tunable parameters.",
+      "implemented": true,
+      "supported_solvers": [
+        "auto",
+        "rk4",
+        "adaptive_rk45",
+        "velocity_verlet",
+        "symplectic_euler"
+      ],
+      "default_solver": "auto",
+      "supports_experiment_overlay": true,
+      "supports_ic_derivation": true,
+      "parameters": [
+        {
+          "key": "mass_kg",
+          "label": "Mass",
+          "unit": "kg",
+          "default_value": 1.0,
+          "min": 1e-6,
+          "description": "Particle mass"
+        }
+      ]
+    },
+    {
+      "model_type": "coulomb_nbody",
+      "phase": 3,
+      "category": "Electricity & Magnetism",
+      "title": "Point Charges & Coulomb Forces",
+      "description": "Interacting point charges under electrostatic Coulomb forces and optional uniform electric field.",
+      "implemented": true,
+      "supported_solvers": [
+        "auto",
+        "velocity_verlet",
+        "rk4",
+        "adaptive_rk45"
+      ],
+      "default_solver": "velocity_verlet",
+      "supports_experiment_overlay": true,
+      "supports_ic_derivation": false,
+      "parameters": [
+        {
+          "key": "coulomb_constant",
+          "label": "Coulomb constant kₑ",
+          "unit": "N·m²/C²",
+          "default_value": 8987551792.3,
+          "min": 1e-20,
+          "description": "Electrostatic constant"
+        },
+        {
+          "key": "softening_m",
+          "label": "Softening ε",
+          "unit": "m",
+          "default_value": 0.0,
+          "min": 0.0,
+          "description": "Optional softening length"
+        }
+      ]
+    },
+    {
+      "model_type": "charged_particle_em",
+      "phase": 3,
+      "category": "Electricity & Magnetism",
+      "title": "Charged Particle in E & B Fields",
+      "description": "2D/3D Lorentz force motion (cyclotron orbits, E×B drift, velocity selector) with energy-conserving Boris pusher.",
+      "implemented": true,
+      "supported_solvers": [
+        "auto",
+        "boris",
+        "rk4",
+        "adaptive_rk45"
+      ],
+      "default_solver": "boris",
+      "supports_experiment_overlay": true,
+      "supports_ic_derivation": false,
+      "parameters": [
+        {
+          "key": "mass_kg",
+          "label": "Mass",
+          "unit": "kg",
+          "default_value": 1.0,
+          "min": 1e-35,
+          "description": "Particle mass"
+        },
+        {
+          "key": "charge_c",
+          "label": "Charge q",
+          "unit": "C",
+          "default_value": 1.0,
+          "description": "Particle electric charge"
+        },
+        {
+          "key": "ex_v_m",
+          "label": "Electric field Ex",
+          "unit": "V/m",
+          "default_value": 0.0,
+          "description": "Uniform x electric field"
+        },
+        {
+          "key": "ey_v_m",
+          "label": "Electric field Ey",
+          "unit": "V/m",
+          "default_value": 0.0,
+          "description": "Uniform y electric field"
+        },
+        {
+          "key": "bz_t",
+          "label": "Magnetic field Bz",
+          "unit": "T",
+          "default_value": 1.0,
+          "description": "Out-of-plane magnetic field (+z out of screen)"
+        }
+      ]
+    },
+    {
+      "model_type": "circuit",
+      "phase": 3,
+      "category": "Electricity & Magnetism",
+      "title": "RC, RL, LC & RLC Circuits",
+      "description": "Series linear circuits with DC step or AC sinusoidal voltage sources, stored/dissipated energy, and resonance.",
+      "implemented": true,
+      "supported_solvers": [
+        "auto",
+        "analytical",
+        "rk4",
+        "adaptive_rk45"
+      ],
+      "default_solver": "analytical",
+      "supports_experiment_overlay": false,
+      "supports_ic_derivation": false,
+      "parameters": [
+        {
+          "key": "resistance_ohm",
+          "label": "Resistance R",
+          "unit": "Ω",
+          "default_value": 100.0,
+          "min": 0.0,
+          "description": "Series resistance"
+        },
+        {
+          "key": "capacitance_f",
+          "label": "Capacitance C",
+          "unit": "F",
+          "default_value": 0.001,
+          "min": 1e-15,
+          "description": "Series capacitance"
+        },
+        {
+          "key": "inductance_h",
+          "label": "Inductance L",
+          "unit": "H",
+          "default_value": 0.1,
+          "min": 1e-15,
+          "description": "Series inductance"
+        },
+        {
+          "key": "source_voltage_v",
+          "label": "Source voltage V₀",
+          "unit": "V",
+          "default_value": 5.0,
+          "description": "DC voltage or AC peak amplitude"
+        },
+        {
+          "key": "source_frequency_hz",
+          "label": "AC frequency f",
+          "unit": "Hz",
+          "default_value": 0.0,
+          "min": 0.0,
+          "description": "0 Hz for DC step, >0 for AC sine"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "id": "projectile_drag_comparison",
+      "title": "Baseball Launch with Quadratic Air Drag",
+      "phase": 1,
+      "description": "45° launch at 30 m/s with realistic quadratic drag (0.145 kg baseball).",
+      "config": {
+        "id": "preset_projectile_drag",
+        "name": "Baseball with Quadratic Drag",
+        "model": {
+          "type": "projectile",
+          "mass_kg": 0.145,
+          "x0_m": 0.0,
+          "y0_m": 1.0,
+          "vx0_m_s": 21.213203435596427,
+          "vy0_m_s": 21.213203435596423,
+          "gravity_m_s2": 9.80665,
+          "linear_drag_kg_s": 0.0,
+          "quadratic_drag_kg_m": 0.0012,
+          "drag_medium": null,
+          "wind_vx_m_s": 0.0,
+          "wind_vy_m_s": 0.0,
+          "ground_y_m": 0.0,
+          "restitution": 0.45
+        },
+        "time": {
+          "type": "uniform",
+          "t0_s": 0.0,
+          "t_end_s": 5.0,
+          "sample_dt_s": 0.02
+        },
+        "solver": {
+          "method": "auto",
+          "physics_dt_s": null,
+          "max_steps": null,
+          "rtol": null,
+          "atol": null
+        },
+        "energy_reference_y_m": 0.0
+      }
+    },
+    {
+      "id": "inclined_plane_stick_slip",
+      "title": "Block Launched Up a 30° Incline (Stick-Slip)",
+      "phase": 1,
+      "description": "Demonstrates kinetic friction decelerating a block uphill before static friction locks it in place.",
+      "config": {
+        "id": "preset_incline",
+        "name": "Inclined Plane Stick-Slip",
+        "model": {
+          "type": "inclined_plane",
+          "mass_kg": 1.0,
+          "incline_angle_rad": 0.5235987755982989,
+          "origin_x_m": 0.0,
+          "origin_y_m": 0.0,
+          "s0_m": 0.0,
+          "vs0_m_s": 4.0,
+          "gravity_m_s2": 9.80665,
+          "mu_static": 0.65,
+          "mu_kinetic": 0.3,
+          "applied_force_n": 0.0,
+          "min_s_m": null,
+          "max_s_m": null
+        },
+        "time": {
+          "type": "uniform",
+          "t0_s": 0.0,
+          "t_end_s": 1.5,
+          "sample_dt_s": 0.01
+        },
+        "solver": {
+          "method": "auto",
+          "physics_dt_s": null,
+          "max_steps": null,
+          "rtol": null,
+          "atol": null
+        },
+        "energy_reference_y_m": 0.0
+      }
+    },
+    {
+      "id": "vertical_spring_shm",
+      "title": "Vertical Hanging Spring-Mass (1.25 Hz)",
+      "phase": 1,
+      "description": "Matches the Tutorial Green Spring-Mass harmonic oscillator parameters.",
+      "config": {
+        "id": "preset_spring",
+        "name": "Vertical Spring-Mass",
+        "model": {
+          "type": "spring_mass",
+          "mass_kg": 0.15,
+          "stiffness_n_m": 9.252754126021273,
+          "damping_kg_s": 0.0,
+          "rest_length_m": 0.4,
+          "anchor_x_m": 0.0,
+          "anchor_y_m": 1.0,
+          "axis": {
+            "type": "vertical_1d"
+          },
+          "x0_m": 0.0,
+          "y0_m": 0.89,
+          "vx0_m_s": 0.0,
+          "vy0_m_s": 0.0,
+          "gravity_m_s2": 9.80665
+        },
+        "time": {
+          "type": "uniform",
+          "t0_s": 0.0,
+          "t_end_s": 2.0,
+          "sample_dt_s": 0.01
+        },
+        "solver": {
+          "method": "auto",
+          "physics_dt_s": null,
+          "max_steps": null,
+          "rtol": null,
+          "atol": null
+        },
+        "energy_reference_y_m": 0.0
+      }
+    },
+    {
+      "id": "elastic_cart_collision",
+      "title": "1D Elastic Cart Collision",
+      "phase": 1,
+      "description": "0.5 kg moving cart strikes a stationary 1.0 kg cart elastically.",
+      "config": {
+        "id": "preset_collision",
+        "name": "Elastic Cart Collision",
+        "model": {
+          "type": "collision",
+          "dimensions": "one_d",
+          "bodies": [
+            {
+              "id": "cart_1",
+              "name": "Cart 1",
+              "mass_kg": 0.5,
+              "radius_m": 0.05,
+              "x0_m": 0.0,
+              "y0_m": 0.0,
+              "vx0_m_s": 1.5,
+              "vy0_m_s": 0.0
+            },
+            {
+              "id": "cart_2",
+              "name": "Cart 2",
+              "mass_kg": 1.0,
+              "radius_m": 0.05,
+              "x0_m": 0.6,
+              "y0_m": 0.0,
+              "vx0_m_s": 0.0,
+              "vy0_m_s": 0.0
+            }
+          ],
+          "restitution": 1.0,
+          "gravity_m_s2": 0.0,
+          "bounds": null
+        },
+        "time": {
+          "type": "uniform",
+          "t0_s": 0.0,
+          "t_end_s": 1.2,
+          "sample_dt_s": 0.01
+        },
+        "solver": {
+          "method": "auto",
+          "physics_dt_s": null,
+          "max_steps": null,
+          "rtol": null,
+          "atol": null
+        },
+        "energy_reference_y_m": 0.0
+      }
+    },
+    {
+      "id": "kepler_elliptical_orbit",
+      "title": "Elliptical Two-Body Keplerian Orbit",
+      "phase": 2,
+      "description": "Normalized gravitational two-body elliptical orbit using symplectic Velocity Verlet.",
+      "config": {
+        "id": "preset_orbit",
+        "name": "Elliptical Orbit",
+        "model": {
+          "type": "orbital_nbody",
+          "gravitational_constant": 1.0,
+          "softening_m": 0.0,
+          "bodies": [
+            {
+              "id": "star",
+              "name": "Star",
+              "mass_kg": 1.0,
+              "x0_m": 0.0,
+              "y0_m": 0.0,
+              "vx0_m_s": 0.0,
+              "vy0_m_s": 0.0,
+              "fixed": true
+            },
+            {
+              "id": "planet",
+              "name": "Planet",
+              "mass_kg": 0.001,
+              "x0_m": 1.0,
+              "y0_m": 0.0,
+              "vx0_m_s": 0.0,
+              "vy0_m_s": 1.2,
+              "fixed": false
+            }
+          ]
+        },
+        "time": {
+          "type": "uniform",
+          "t0_s": 0.0,
+          "t_end_s": 20.0,
+          "sample_dt_s": 0.05
+        },
+        "solver": {
+          "method": "velocity_verlet",
+          "physics_dt_s": 0.001,
+          "max_steps": null,
+          "rtol": null,
+          "atol": null
+        },
+        "energy_reference_y_m": 0.0
+      }
+    },
+    {
+      "id": "custom_duffing_oscillator",
+      "title": "Custom Nonlinear Duffing Oscillator",
+      "phase": 2,
+      "description": "User-defined force expression F = -k*x - beta*x^3 - b*vx.",
+      "config": {
+        "id": "preset_duffing",
+        "name": "Duffing Oscillator",
+        "model": {
+          "type": "custom_ode",
+          "mass_kg": 1.0,
+          "x0_m": 1.5,
+          "y0_m": 0.0,
+          "vx0_m_s": 0.0,
+          "vy0_m_s": 0.0,
+          "expression_mode": "force",
+          "ax_expr": "-k * x - beta * x^3 - b * vx",
+          "ay_expr": "0",
+          "potential_energy_expr": "0.5 * k * x^2 + 0.25 * beta * x^4",
+          "parameters": {
+            "b": 0.15,
+            "beta": 2.0,
+            "k": 4.0
+          }
+        },
+        "time": {
+          "type": "uniform",
+          "t0_s": 0.0,
+          "t_end_s": 8.0,
+          "sample_dt_s": 0.02
+        },
+        "solver": {
+          "method": "auto",
+          "physics_dt_s": null,
+          "max_steps": null,
+          "rtol": null,
+          "atol": null
+        },
+        "energy_reference_y_m": 0.0
+      }
+    },
+    {
+      "id": "cyclotron_exb_drift",
+      "title": "Charged Particle E×B Cycloid Drift",
+      "phase": 3,
+      "description": "Crossed electric and magnetic fields integrated with the energy-conserving Boris pusher.",
+      "config": {
+        "id": "preset_exb",
+        "name": "E×B Drift",
+        "model": {
+          "type": "charged_particle_em",
+          "mass_kg": 1.0,
+          "charge_c": 1.0,
+          "x0_m": 0.0,
+          "y0_m": 0.0,
+          "z0_m": 0.0,
+          "vx0_m_s": 0.0,
+          "vy0_m_s": 0.0,
+          "vz0_m_s": 0.0,
+          "ex_v_m": 0.0,
+          "ey_v_m": 2.0,
+          "ez_v_m": 0.0,
+          "bx_t": 0.0,
+          "by_t": 0.0,
+          "bz_t": 2.0,
+          "gravity_m_s2": 0.0,
+          "source_charges": []
+        },
+        "time": {
+          "type": "uniform",
+          "t0_s": 0.0,
+          "t_end_s": 10.0,
+          "sample_dt_s": 0.05
+        },
+        "solver": {
+          "method": "boris",
+          "physics_dt_s": 0.001,
+          "max_steps": null,
+          "rtol": null,
+          "atol": null
+        },
+        "energy_reference_y_m": 0.0
+      }
+    },
+    {
+      "id": "rc_charging_circuit",
+      "title": "RC Charging Circuit (τ = 0.1 s)",
+      "phase": 3,
+      "description": "100 Ω resistor and 1 mF capacitor charging from a 5 V DC step source.",
+      "config": {
+        "id": "preset_rc",
+        "name": "RC Charging Circuit",
+        "model": {
+          "type": "circuit",
+          "topology": "rc",
+          "resistance_ohm": 100.0,
+          "capacitance_f": 0.001,
+          "inductance_h": null,
+          "source_voltage_v": 5.0,
+          "source_frequency_hz": 0.0,
+          "source_phase_rad": 0.0,
+          "initial_charge_c": 0.0,
+          "initial_current_a": 0.0
+        },
+        "time": {
+          "type": "uniform",
+          "t0_s": 0.0,
+          "t_end_s": 0.5,
+          "sample_dt_s": 0.005
+        },
+        "solver": {
+          "method": "auto",
+          "physics_dt_s": null,
+          "max_steps": null,
+          "rtol": null,
+          "atol": null
+        },
+        "energy_reference_y_m": 0.0
+      }
+    },
+    {
+      "id": "coulomb_repulsion_pair",
+      "title": "Two Repelling Point Charges",
+      "phase": 3,
+      "description": "Symmetric electrostatic repulsion demonstrating Coulomb potential conversion to kinetic energy.",
+      "config": {
+        "id": "preset_coulomb",
+        "name": "Coulomb Repulsion",
+        "model": {
+          "type": "coulomb_nbody",
+          "coulomb_constant": 8987551792.3,
+          "softening_m": 0.0,
+          "external_ex_v_m": 0.0,
+          "external_ey_v_m": 0.0,
+          "charges": [
+            {
+              "id": "q1",
+              "name": "Charge +1 μC",
+              "mass_kg": 0.01,
+              "charge_c": 1e-6,
+              "x0_m": -0.1,
+              "y0_m": 0.0,
+              "vx0_m_s": 0.0,
+              "vy0_m_s": 0.0,
+              "fixed": false
+            },
+            {
+              "id": "q2",
+              "name": "Charge +1 μC",
+              "mass_kg": 0.01,
+              "charge_c": 1e-6,
+              "x0_m": 0.1,
+              "y0_m": 0.0,
+              "vx0_m_s": 0.0,
+              "vy0_m_s": 0.0,
+              "fixed": false
+            }
+          ]
+        },
+        "time": {
+          "type": "uniform",
+          "t0_s": 0.0,
+          "t_end_s": 1.0,
+          "sample_dt_s": 0.01
+        },
+        "solver": {
+          "method": "auto",
+          "physics_dt_s": null,
+          "max_steps": null,
+          "rtol": null,
+          "atol": null
+        },
+        "energy_reference_y_m": 0.0
+      }
+    },
+    {
+      "id": "force_field_spring_gravity",
+      "title": "Force Field Superposition",
+      "phase": 2,
+      "description": "Particle under combined harmonic well, gravity, and light viscous drag.",
+      "config": {
+        "id": "preset_field",
+        "name": "Combined Force Field",
+        "model": {
+          "type": "force_field",
+          "mass_kg": 1.0,
+          "x0_m": 1.0,
+          "y0_m": 0.5,
+          "vx0_m_s": 0.0,
+          "vy0_m_s": 2.0,
+          "fields": [
+            {
+              "type": "harmonic",
+              "center_x_m": 0.0,
+              "center_y_m": 0.0,
+              "stiffness_n_m": 10.0,
+              "rest_length_m": 0.0
+            },
+            {
+              "type": "gravity",
+              "g_m_s2": 9.80665
+            },
+            {
+              "type": "drag",
+              "linear_kg_s": 0.2,
+              "quadratic_kg_m": 0.0
+            }
+          ]
+        },
+        "time": {
+          "type": "uniform",
+          "t0_s": 0.0,
+          "t_end_s": 6.0,
+          "sample_dt_s": 0.02
+        },
+        "solver": {
+          "method": "auto",
+          "physics_dt_s": null,
+          "max_steps": null,
+          "rtol": null,
+          "atol": null
+        },
+        "energy_reference_y_m": 0.0
+      }
+    }
+  ]
+}
