@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/engine", "crates/simulation", "crates/video-macos", "crates/lab", "crates/cli", "src-tauri"]
+members = ["crates/engine", "crates/simulation", "crates/video-macos", "crates/lab", "crates/cli", "crates/browser", "src-tauri"]
 default-members = ["crates/engine", "crates/simulation", "crates/video-macos", "crates/lab", "crates/cli"]
 
 [workspace.package]

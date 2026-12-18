@@ -78,7 +78,7 @@ Frontend Fixtures: `api/fixtures/simulation/`
 
 - **Optional Project-Embedded Persistence (Coordinated with Codex)**: Standalone `.sim.json` save/load (`sim_save_config`, `sim_load_config`) works today without altering existing v2 project files. Embedding simulation models directly inside experiment `.json` files is logged as a non-blocking coordination note in [BACKEND_REQUESTS.md](BACKEND_REQUESTS.md).
 - Automatic nonlinear parameter fitting remains future work. The current app derives initial conditions and supports manual parameter adjustments.
-- **Browser WASM Glue (Future Chromebook Release)**: `tracker-simulation` compiles and runs cleanly on `wasm32-unknown-unknown`; `wasm-bindgen` / browser worker adapter wrappers will be added alongside the Chromebook media adapter milestone.
+- **Chromebook preview.** The browser worker in `crates/browser` runs simulations and comparisons against live measurement sessions. See the browser build and test instructions in the README.
 
 ---
 

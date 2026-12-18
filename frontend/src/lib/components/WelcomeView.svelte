@@ -1,4 +1,5 @@
 <script lang="ts">
+  const web = import.meta.env.MODE === "chromebook";
   import { workspace } from "../state/store.svelte";
   import { theme } from "../state/theme.svelte";
   import { trackColor } from "../utils/palette";
@@ -72,7 +73,12 @@
         <p class="tagline">Video analysis for physics labs.</p>
       </div>
 
-      {#if !workspace.isDesktop}
+      {#if web}
+        <div class="host-notice">
+          <span class="status">Chromebook preview</span>
+          <p>Videos stay on this device. Mark frames manually and save before closing. Use regular-speed clips here. The Mac app handles iPhone slow motion and auto-tracking.</p>
+        </div>
+      {:else if !workspace.isDesktop}
         <div class="host-notice">
           <span class="status warn">Desktop engine not attached</span>
           <p>
@@ -92,9 +98,9 @@
           <span class="action-icon"><Icons name="video" size={16} /></span>
           <span class="action-text">
             <span class="action-title">Open Video…</span>
-            <span class="action-sub">MP4, MOV or M4V from your Mac or iPhone</span>
+            <span class="action-sub">{web ? "Try an H.264 MP4 or WebM from this device" : "MP4, MOV or M4V from your Mac or iPhone"}</span>
           </span>
-          <kbd>⌘O</kbd>
+          <kbd>{web ? "Ctrl+" : "⌘"}O</kbd>
         </button>
 
         <button
@@ -106,9 +112,9 @@
           <span class="action-icon"><Icons name="folder" size={16} /></span>
           <span class="action-text">
             <span class="action-title">Open Project…</span>
-            <span class="action-sub">JSON experiment or Tracker .trk / .trz archive</span>
+            <span class="action-sub">{web ? "Tracker Port JSON with saved measurements" : "JSON experiment or Tracker .trk / .trz archive"}</span>
           </span>
-          <kbd>⇧⌘O</kbd>
+          <kbd>{web ? "Ctrl+Shift+" : "⇧⌘"}O</kbd>
         </button>
 
         <div class="action-sep" role="presentation"></div>
@@ -117,15 +123,19 @@
           type="button"
           class="action"
           disabled={workspace.opening}
-          onclick={() => void workspace.open("tutorial")}
+          onclick={() => void workspace.open(web ? "example" : "tutorial")}
         >
           <span class="action-icon"><Icons name="spark" size={16} /></span>
           <span class="action-text">
-            <span class="action-title">Ball Toss Tutorial</span>
-            <span class="action-sub">Interactive 18-chapter tour of every tool — with lab video</span>
+            <span class="action-title">{web ? "Ball Toss Data" : "Ball Toss Tutorial"}</span>
+            <span class="action-sub">{web ? "Inspect a measured trajectory and compare it to a model" : "Interactive 18-chapter tour of every tool — with lab video"}</span>
           </span>
         </button>
       </div>
+
+      {#if web}
+        <a class="web-notices" href="./notices.txt" target="_blank" rel="noopener">Source and licenses</a>
+      {/if}
 
       {#if workspace.recoveries.length > 0}
         <div class="recovery-box" role="region" aria-label="Unsaved recovery copies">
@@ -305,6 +315,12 @@
     margin: 4px 0 0;
     font-size: var(--text-md);
     color: var(--text-secondary);
+  }
+
+  .web-notices {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    margin-top: -12px;
   }
 
   .host-notice {

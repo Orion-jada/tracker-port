@@ -1,0 +1,104 @@
+// End-to-end check of the production build under a non-root URL. Use a temporary
+// browser profile, synthetic media, and a sandboxed file handle for the save dialog.
+import { strict as assert } from "node:assert";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+import { preview } from "vite";
+
+const clip = fileURLToPath(new URL("../../assets/ball-toss-tutorial.mp4", import.meta.url));
+const server = await preview({
+  configFile: false,
+  base: "/tracker-port/",
+  build: { outDir: "dist-web" },
+  preview: { host: "127.0.0.1", port: 0 },
+});
+let browser;
+try {
+  browser = await chromium.launch({ channel: "chrome", chromiumSandbox: true });
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  page.setDefaultTimeout(10000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const origin = new URL(process.env.TRACKER_WEB_TEST_URL || server.resolvedUrls.local[0]);
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    if (new URL(request.url()).origin === origin.origin && request.method() === "GET") {
+      await route.continue();
+    } else {
+      errors.push("Unexpected network request: " + request.method() + " " + request.url());
+      await route.abort();
+    }
+  });
+  await page.addInitScript(() => {
+    window.showSaveFilePicker = async () =>
+      (await navigator.storage.getDirectory()).getFileHandle("test.json", { create: true });
+  });
+  const button = (name) => page.getByRole("button", { name }).first();
+  const pick = async (name, file) => {
+    const chooser = page.waitForEvent("filechooser");
+    await button(name).click();
+    await (await chooser).setFiles(file);
+  };
+  const mode = (name) => page.getByText(name, { exact: true }).first().click();
+
+  await page.goto(origin.href);
+  await button(/Ball Toss Data/).click();
+  await button(/Expand graph in Graph Inspector/).click();
+  const inspector = page.getByRole("dialog", { name: /Graph Inspector/ });
+  await inspector.getByLabel("Zoom in", { exact: true }).click();
+  await inspector.getByLabel("Reset view and fit all data").click();
+  await page.keyboard.press("Escape");
+  await inspector.waitFor({ state: "hidden" });
+  await mode("Compare");
+  await page.getByText(/11 frames/).first().waitFor();
+  await page.getByText("0.9691", { exact: true }).first().waitFor();
+  await mode("Simulation");
+  await button(/Free fall/).click();
+  await page.locator('canvas[aria-label*="simulation canvas"]').first().waitFor();
+  await mode("Video");
+  await page.reload();
+  await pick(/Open Video/, clip);
+  const stage = page.locator("canvas.stage-canvas").first();
+  await stage.waitFor();
+  await page.locator("canvas.stage-canvas[aria-busy=false]").waitFor();
+  await button(/^Apply$/).click();
+  await page.getByText(/px\/m/).first().waitFor();
+  await page.keyboard.press("m");
+  const rect = await stage.boundingBox();
+  for (let i = 0; i < 4; i++) {
+    await page.locator("canvas.stage-canvas[aria-busy=false]").waitFor();
+    await page.mouse.click(rect.x + rect.width / 2 + 5 * i, rect.y + rect.height / 2 + 6 * i);
+    await page.getByText("Frame " + (i + 1) + " of 59", { exact: true }).waitFor();
+  }
+  const download = page.waitForEvent("download");
+  await page.getByTitle("Save as, or export measurements").click();
+  await page.getByRole("menuitem", { name: /^Export CSV/ }).click();
+  const csv = await (await download).createReadStream();
+  let rows = "";
+  for await (const chunk of csv) rows += chunk;
+  assert.equal(rows.trim().split("\n").length, 61);
+  assert.match(rows, /\n1,0\.033333,[0-9]/);
+
+  await page.keyboard.press("Control+s");
+  await page.getByText(/Saved test.json/).first().waitFor();
+  const saved = await page.evaluate(async () => {
+    const handle = await (await navigator.storage.getDirectory()).getFileHandle("test.json");
+    return (await handle.getFile()).text();
+  });
+  const project = JSON.parse(saved);
+  assert.equal(project.version, 2);
+  assert.equal(project.experiment.tracks[0].marks.length, 4);
+  assert.equal(project.experiment.media.timestamps.length, 60);
+  assert.ok(project.experiment.calibration.pixels_per_meter > 0);
+  await page.reload();
+  await pick(/Open Project/, { name: "test.json", mimeType: "application/json", buffer: Buffer.from(saved) });
+  await pick(/Relink/, clip);
+  await page.getByText("Source video relinked.").first().waitFor();
+  await page.locator("canvas.stage-canvas[aria-busy=false]").waitFor();
+  assert.equal(await page.getByText(/Couldn't load this frame/).count(), 0);
+  assert.deepEqual(errors, []);
+  console.log("Chrome passed graph zoom, Compare, Simulation, local video, calibration, four marks, CSV, save and relink.");
+} finally {
+  await browser?.close();
+  await server.close();
+}

@@ -105,6 +105,34 @@ impl Document {
             embedded: None,
         }
     }
+    /// For decoders that keep the actual video handle outside Rust.
+    pub fn from_index(media: tracker_engine::Media, source: Source) -> Result<Self> {
+        source.validate()?;
+        let mut doc = Self::from_session(Session::new(media)?);
+        doc.source = Some(source);
+        Ok(doc)
+    }
+
+    /// Compare presentation times, including the original clock of retimed projects.
+    pub fn check_index(&self, incoming: &tracker_engine::Media) -> Result<()> {
+        incoming.validate()?;
+        let media = &self.session.experiment().media;
+        let original = self
+            .iphone_timing()
+            .map_or(&media.timestamps, |t| &t.presentation);
+        if media.width != incoming.width
+            || media.height != incoming.height
+            || original.len() != incoming.timestamps.len()
+            || original
+                .iter()
+                .zip(&incoming.timestamps)
+                .any(|(a, b)| a.elapsed(*b).abs() > 1e-6)
+        {
+            return Err(Error::Mismatch);
+        }
+        Ok(())
+    }
+
     pub fn source(&self) -> Option<&Source> {
         self.source.as_ref()
     }

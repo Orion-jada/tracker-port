@@ -136,7 +136,7 @@ impl Document {
             return Err(Error::Mismatch);
         }
         let (reader, temp) = open_embedded(bytes)?;
-        self.check_media(&reader)?;
+        self.check_index(reader.media())?;
         self.linked_path = Some(temp.path().to_owned());
         self.reader = Some(reader);
         self.embedded = Some(temp);
@@ -164,7 +164,7 @@ impl Document {
             .transpose()?;
         let input = embedded.as_ref().map_or(path.as_path(), |file| file.path());
         let reader = Reader::open(input, FRAME_BUDGET)?;
-        self.check_media(&reader)?;
+        self.check_index(reader.media())?;
         if self.source() != Some(&source) {
             self.session.mark_unsaved();
         }
@@ -172,25 +172,6 @@ impl Document {
         self.reader = Some(reader);
         self.embedded = embedded;
         self.source = Some(source);
-        Ok(())
-    }
-
-    fn check_media(&self, reader: &Reader) -> Result<()> {
-        let incoming = reader.media();
-        let media = &self.session.experiment().media;
-        let original = self
-            .iphone_timing()
-            .map_or(&media.timestamps, |t| &t.presentation);
-        if media.width != incoming.width
-            || media.height != incoming.height
-            || original.len() != incoming.timestamps.len()
-            || original
-                .iter()
-                .zip(&incoming.timestamps)
-                .any(|(a, b)| a.elapsed(*b).abs() > 1e-6)
-        {
-            return Err(Error::Mismatch);
-        }
         Ok(())
     }
 

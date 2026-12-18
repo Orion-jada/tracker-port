@@ -1,4 +1,5 @@
 <script lang="ts">
+  const web = import.meta.env.MODE === "chromebook";
   import { prefs, type ToolMode } from "../state/prefs.svelte";
   import { workspace } from "../state/store.svelte";
   import { theme } from "../state/theme.svelte";
@@ -179,7 +180,7 @@
           >
             <Icons name="video" size={14} />
             <span>Open Video…</span>
-            <kbd>⌘O</kbd>
+            <kbd>{web ? "Ctrl+" : "⌘"}O</kbd>
           </button>
           <button
             type="button"
@@ -192,7 +193,7 @@
           >
             <Icons name="folder" size={14} />
             <span>Open Project…</span>
-            <kbd>⇧⌘O</kbd>
+            <kbd>{web ? "Ctrl+Shift+" : "⇧⌘"}O</kbd>
           </button>
           <div class="menu-sep"></div>
           <button
@@ -201,11 +202,11 @@
             class="menu-item"
             onclick={() => {
               closeMenus();
-              void workspace.open("tutorial");
+              void workspace.open(web ? "example" : "tutorial");
             }}
           >
             <Icons name="spark" size={14} />
-            <span>Ball Toss Tutorial</span>
+            <span>{web ? "Ball Toss Data" : "Ball Toss Tutorial"}</span>
           </button>
         </div>
       {/if}
@@ -227,7 +228,7 @@
   {:else if activeDoc && mode.current === "video"}
     <div class="tool-bar" role="toolbar" aria-label="Tools" use:toolbarFocus>
       <div class="seg tools" role="group" aria-label="Canvas tool">
-        {#each TOOLS as t (t.id)}
+        {#each TOOLS.filter(t => !web || t.id !== "track") as t (t.id)}
           <button
             type="button"
             class="seg-item tool"
@@ -289,7 +290,7 @@
             <button type="button" role="menuitem" class="menu-item" onclick={() => { closeMenus(); void sim.open(); }}>
               <Icons name="folder" size={14} />
               <span>Open Simulation…</span>
-              <kbd>⌘O</kbd>
+              <kbd>{web ? "Ctrl+" : "⌘"}O</kbd>
             </button>
             <button type="button" role="menuitem" class="menu-item" onclick={() => { closeMenus(); void sim.save(); }}>
               <Icons name="save" size={14} />

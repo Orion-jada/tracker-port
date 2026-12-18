@@ -2,7 +2,9 @@
 
 **[Download the Apple Silicon Mac beta](https://github.com/Orion-jada/tracker-port/releases/download/v0.1.0-beta.1/Tracker-Port-0.1.0-beta.1-macos-arm64.zip)** · [Release notes and checksum](https://github.com/Orion-jada/tracker-port/releases/tag/v0.1.0-beta.1)
 
-Unzip, drag **Tracker Port.app** to Applications and open **Ball Toss Tutorial**. No login, Java or developer tools required. This test build has an ad hoc signature and no Apple notarization. See the [first-launch guide](START_HERE.txt) and [Apple's instructions](https://support.apple.com/en-us/102445) if macOS blocks it. School-managed Macs may require administrator approval.
+**[Open the Chromebook preview in Chrome](https://orion-jada.github.io/tracker-port/)** · [Browser features and limits](#chromebook-preview)
+
+Unzip the Mac download, drag **Tracker Port.app** to Applications and open **Ball Toss Tutorial**. No login, Java or developer tools required. This test build has an ad hoc signature and no Apple notarization. See the [first-launch guide](START_HERE.txt) and [Apple's instructions](https://support.apple.com/en-us/102445) if macOS blocks it. School-managed Macs may require administrator approval.
 
 A Mac-first video analysis tool for physics labs. The Svelte 5 and TypeScript interface connects to the Rust engine through Tauri 2. See the [frontend handoff](api/HANDOFF.md) and [TypeScript definitions](api/tracker.d.ts) for the latest commands. Launch **Ball Toss Tutorial** from the welcome screen for an interactive 18-chapter guided walkthrough powered by an embedded synthetic lab video.
 
@@ -33,7 +35,30 @@ The top bar switches between three workspaces: **Video Analysis** (⌘1), **Simu
 - **Simulation** runs the Rust [`tracker-simulation`](crates/simulation) engine through the additive `sim_*` commands. Choose a model from the library or a guided mini-lab, drag initial positions and velocity vectors on the stage, or type exact values in the inspector. Play, step or scrub the result. Graphs, energy and momentum readouts, and live equations follow the playhead.
 - **Compare** overlays a model on a tracked, calibrated video. **Fit to data** derives initial conditions from the marks. Rust evaluates the model at the video's corrected frame times, including iPhone slow motion, and reports residuals, RMS, bias, R² and optionally χ²ν. Editing a parameter re-runs the comparison immediately. ⌘E exports measured, predicted and residual columns to CSV.
 
-In a browser, `npm --prefix frontend run dev` runs Simulation with the same Rust engine compiled to WebAssembly. Build it once with `npm --prefix frontend run sim:preview-wasm`. Video Analysis and Compare need the Mac app; to check the analysis panel's layout in a browser anyway, open `/dev/harness/panel.html` or `/dev/harness/graph.html` on the dev server (development only: they draw recorded engine output, with `?w=`, `?theme=light` and `?data=px` options). See [SIMULATION_UI.md](SIMULATION_UI.md) for the frontend architecture, [SIMULATION_API.md](SIMULATION_API.md) for the engine contract and [BACKEND_REQUESTS.md](BACKEND_REQUESTS.md) for open engine requests.
+## Chromebook preview
+
+[Open Tracker Port in Chrome](https://orion-jada.github.io/tracker-port/). Choose **Ball Toss Data** for a ready-made graph or **Open Video** for a local regular-speed clip. For a first video, try a short H.264 MP4. Use Calibrate to set the scale, then Mark to click the object in successive frames. Expand a graph to zoom in. Simulation and Compare also work in the browser.
+
+- Videos and project data are processed locally. The browser reads the selected file to verify its fingerprint. Site files load from GitHub Pages. There is no account or upload step.
+- Save a JSON project before leaving. Keep the movie separately. Open the JSON to inspect data or choose **Relink** to select the matching video. Chrome must support the codec and WebCodecs for video work. School policies may restrict downloads or file access. Check Downloads if the browser cannot confirm a save.
+- MP4, MOV, M4V and WebM support depends on the device. The preview limits video to 100,000 frames and 4K dimensions and project input to 16 MiB. Start with a short 720p or 1080p clip on lower-powered devices.
+- Use the Mac app for auto-tracking, camera motion estimation, iPhone slow-motion detection, the guided video tutorial, recovery files and original Tracker archives. Browser projects retain timing corrections from saved Mac projects. Always check timing, ruler scale and marks before drawing conclusions.
+
+### Build and test the browser app
+
+Use stable Rust and a current Node.js LTS. The production build serves the [Rust browser bridge](crates/browser/src) in a dedicated worker. The same Rust queries run on the Mac and in WebAssembly. The browser reads presentation timestamps from local video packets and checks the decoded sample before it permits marks.
+
+```sh
+rustup target add wasm32-unknown-unknown
+npm --prefix frontend ci
+npm --prefix frontend run build:web
+npm --prefix frontend run test:web
+npm --prefix frontend run preview:web
+```
+
+The end-to-end test uses a locally installed Google Chrome with a temporary profile, synthetic video and a sandboxed file handle in place of the system save dialog. The static site is in `frontend/dist-web/`. Serve it over HTTPS or localhost, including `engine.wasm`, `notices.txt` and the assets folder. The published site uses the root of the separate `gh-pages` branch. Rebuild from a clean source commit to include its exact link in the notices.
+
+For Simulations alone, build `npm --prefix frontend run sim:preview-wasm` once, then use `npm --prefix frontend run dev`. The layout harnesses at `/dev/harness/panel.html` and `/dev/harness/graph.html` draw recorded engine output. See [SIMULATION_UI.md](SIMULATION_UI.md) for the frontend architecture, [SIMULATION_API.md](SIMULATION_API.md) for the engine contract and [BACKEND_REQUESTS.md](BACKEND_REQUESTS.md) for open engine requests.
 
 ## Several objects and measurement noise in the app
 
@@ -185,4 +210,4 @@ TRACKER_TEST_ARCHIVE="/path/to/BallToss.trz" cargo test --locked -p tracker-lab 
 
 The script checks timing, pixel hashes after seeking and switching resolutions, rotations, exposure changes, occlusion, a known acceleration, CSV output, stale clicks and tutorial recovery. Omit `--uhd` to skip the 4K60 HEVC cases. To check the embedded app after building the interface, run `cargo run --locked --release -p tracker-desktop --features custom-protocol --example check_webview`. It starts a hidden WKWebView with isolated storage, steps every model in the library, tests Compare, verifies two fits through real IPC and runs the live demos of tutorial chapters 1–14. Native file-picker interactions still need manual testing.
 
-The [original porting plan](PORTING.md) covers scope, architecture and source references. The optional [WebAssembly check](scripts/check-wasm.sh) runs the reference calculation under Node with the Rust `wasm32-unknown-unknown` target. Browser UI and media support are deferred.
+The [original porting plan](PORTING.md) covers scope, architecture and source references. The optional [WebAssembly check](scripts/check-wasm.sh) runs the reference calculation under Node with the Rust `wasm32-unknown-unknown` target. For the interactive browser build, see the [Chromebook preview](#chromebook-preview).

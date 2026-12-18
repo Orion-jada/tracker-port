@@ -22,11 +22,15 @@ function createUnavailableAdapter(): HostAdapter {
   };
 }
 
+const web = import.meta.env.MODE === "chromebook" && !isTauriRuntime()
+  ? await import("../browser/adapter")
+  : null;
+
 let cachedAdapter: HostAdapter | null = null;
 
 export function getAdapter(): HostAdapter {
   if (!cachedAdapter) {
-    cachedAdapter = isTauriRuntime() ? createDesktopAdapter() : createUnavailableAdapter();
+    cachedAdapter = isTauriRuntime() ? createDesktopAdapter() : web?.createBrowserAdapter() ?? createUnavailableAdapter();
   }
   return cachedAdapter;
 }

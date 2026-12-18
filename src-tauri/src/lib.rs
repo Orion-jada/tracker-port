@@ -8,10 +8,8 @@ mod worker;
 use rfd::AsyncFileDialog;
 use serde::{Deserialize, Serialize};
 use tauri::{State, ipc::Response};
-use tracker_engine::{
-    Axis, Calibration, Clip, CurveFit, CurveRequest, Edit, Fit, History, Interval,
-    MeasurementOptions, Measurements, Mechanics, Media, Model, Track,
-};
+use tracker_engine::{Calibration, Clip, Edit, History, MeasurementOptions, Media, Track};
+use tracker_lab::{Data, Query};
 use tracker_lab::{Document, PreviewSize, Source};
 use tracker_lab::{GraphImage, ImageFormat};
 use worker::Host;
@@ -152,35 +150,6 @@ async fn lab_edit(
         .await
 }
 
-#[derive(Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
-enum Query {
-    Series,
-    Measurements(MeasurementOptions),
-    CurveFit(CurveRequest),
-    Fit {
-        axis: Axis,
-        model: Model,
-        first: usize,
-        last: usize,
-    },
-    Interval {
-        first: usize,
-        last: usize,
-    },
-    Csv,
-}
-#[derive(Serialize)]
-#[serde(untagged)]
-enum Data {
-    Series(Mechanics),
-    Measurements(Measurements),
-    CurveFit(CurveFit),
-    Fit(Fit),
-    Interval(Interval),
-    Csv(String),
-}
-
 #[tauri::command]
 async fn lab_query(
     host: State<'_, Host>,
@@ -191,34 +160,7 @@ async fn lab_query(
 ) -> Result<Data> {
     host.get(session)?
         .call(Some(revision), move |w| {
-            let series = || w.doc.session.mechanics(&tracks).map_err(message);
-            Ok(match query {
-                Query::Series => Data::Series(series()?),
-                Query::Measurements(options) => Data::Measurements(
-                    w.doc
-                        .session
-                        .measurements(&tracks, options)
-                        .map_err(message)?,
-                ),
-                Query::CurveFit(request) => {
-                    Data::CurveFit(series()?.curve_fit(request).map_err(message)?)
-                }
-                Query::Fit {
-                    axis,
-                    model,
-                    first,
-                    last,
-                } => Data::Fit(
-                    series()?
-                        .motion()
-                        .fit(axis, model, first..=last)
-                        .map_err(message)?,
-                ),
-                Query::Interval { first, last } => {
-                    Data::Interval(series()?.interval(first..=last).map_err(message)?)
-                }
-                Query::Csv => Data::Csv(series()?.csv()),
-            })
+            query.run(&w.doc.session, &tracks).map_err(message)
         })
         .await
 }

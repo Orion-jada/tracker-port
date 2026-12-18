@@ -10,14 +10,19 @@
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
-    "sim:preview-wasm": "cargo build --release --manifest-path dev/sim-preview/Cargo.toml --target wasm32-unknown-unknown --target-dir ../target/sim-preview",
+    "sim:preview-wasm": "node dev/build-wasm.mjs",
+    "build:web": "npm run sim:preview-wasm && vite build --mode chromebook --base ./ --outDir dist-web && node dev/web-notices.mjs",
+    "test:web": "node dev/check-chrome.mjs",
+    "preview:web": "vite preview --host 127.0.0.1 --outDir dist-web",
     "dev:remote": "node dev/remote.mjs"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2.5.0"
+    "@tauri-apps/api": "^2.5.0",
+    "mediabunny": "1.66.8"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^5.0.3",
+    "playwright-core": "1.65.0",
     "svelte": "^5.28.0",
     "svelte-check": "^4.1.6",
     "tslib": "^2.8.1",

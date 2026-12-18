@@ -1021,15 +1021,19 @@
             {#if !doc.snapshot.linked && doc.isExample}
               <span class="group">
                 <span class="note" title="The example ships with marks but no video">Example · no video</span>
-                <button
-                  type="button"
-                  class="btn-ghost sm act"
-                  onclick={() => void doc.relinkVideo()}
-                  title="Link a video file to this example"
-                >
-                  {@render actIcon("link")}<span>Link video…</span>
-                </button>
+                {#if import.meta.env.MODE !== "chromebook"}
+                  <button
+                    type="button"
+                    class="btn-ghost sm act"
+                    onclick={() => void doc.relinkVideo()}
+                    title="Link a video file to this example"
+                  >
+                    {@render actIcon("link")}<span>Link video…</span>
+                  </button>
+                {/if}
               </span>
+            {:else if !doc.snapshot.linked && import.meta.env.MODE === "chromebook" && !doc.snapshot.source}
+              <span class="note">Data only · no matching video reference</span>
             {:else if !doc.snapshot.linked}
               <span class="group">
                 <span class="status warn">Video offline</span>
@@ -1187,6 +1191,7 @@
     <canvas
       bind:this={canvasEl}
       class="stage-canvas"
+      aria-busy={doc.frameLoading}
       style="cursor: {hoverCursor};"
       onpointerdown={onPointerDown}
       onpointermove={onPointerMove}

@@ -2,8 +2,10 @@
 #[cfg(target_os = "macos")]
 mod camera;
 mod document;
+mod query;
 #[cfg(target_os = "macos")]
 pub use camera::{CameraOptions, CameraRegion};
+pub use query::{Data, Query};
 mod graph;
 mod timing;
 pub use graph::{GraphImage, ImageFormat};

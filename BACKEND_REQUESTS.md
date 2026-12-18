@@ -140,7 +140,7 @@ No immediate backend changes were required to integrate `tracker-simulation` or 
 | S1 | Rust supplies `BodySample.forces` for resolved planar forces. The scene uses the component magnitudes for scaling. The ramp regression covers kinetic friction changing to static friction. [Force coverage and limits](SIMULATION_API.md#45-force-components) |
 | S2 | The engine and frontend write the documented spring tags. The reader accepts legacy tags too. |
 | S3 | Flat predictions return null for R². The score remains available for a varying prediction, including negative scores. |
-| S4 and S5 | Deferred to the Chromebook milestone. |
+| S4 and S5 | Implemented in the Chromebook preview on December 18. |
 
 The original integration notes below describe the December 16 behavior.
 
@@ -179,17 +179,9 @@ The Simulation and Compare workspaces use all 12 `sim_*` commands with real Rust
 - **Request:** Return `r_squared: null` when the predicted values (or the observed values) have negligible variance relative to the residuals, for example when `var(predicted) < var(residual)`. Alternatively, add a flag such as `r_squared_reliable: boolean`. RMS, bias and χ²ν stay meaningful in these cases.
 - **Until then:** The stats table shows the R² value Rust returns and colors it as a warning below 0.9.
 
-### S4. Browser builds: official WebAssembly entry point
+### S4 and S5. WebAssembly and browser comparisons
 
-- **Priority:** Low (development preview now; Chromebook release later)
-- **Context:** So the Simulation workspace can run in a plain browser during development, `frontend/dev/sim-preview/` holds a dev-only `wasm32-unknown-unknown` bridge crate. It exposes `sim_catalog`, `sim_validate_expression`, `sim_run`, `sim_cancel`, `sim_field_grid` and `sim_csv` through a JSON-in, JSON-out C ABI. The Vite dev server serves it, and it is excluded from builds and from the Mac app.
-- **Request:** When the Chromebook milestone starts, publish an official entry point, such as a `wasm-bindgen` wrapper or a `tracker-simulation-wasm` crate, with the same JSON contract. The frontend would then swap its preview host for it without other changes, and the dev bridge could be deleted.
-
-### S5. Comparison without a desktop session (optional)
-
-- **Priority:** Low
-- **Context:** `sim_compare_experiment` reads measurements from a live `tracker_engine::Session`, so Compare needs the Mac app. The browser preview shows a desktop-only notice instead.
-- **Request:** `tracker_simulation::compare_experiment(&Mechanics, Option<Calibration>, …)` is already a pure function. `tracker_engine::Mechanics` and `MechanicalSample` derive only `Serialize`. Adding `Deserialize` (or a small serializable input type), together with a WebAssembly export like S4, would let a browser build or a future Chromebook media adapter run the same comparison from exported measurements. The Tauri command stays unchanged.
+Implemented December 18 in `crates/browser`. The production browser worker owns the same Rust sessions as the native host and exposes simulation, comparison, initial-condition fitting and CSV commands. It derives mechanics directly from the session. The original development-only preview crate has been retired. See the Chromebook section of the README for the production web build and Chrome smoke test.
 
 ---
 

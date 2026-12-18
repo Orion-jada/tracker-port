@@ -229,7 +229,7 @@
         break;
       case "t":
       case "T":
-        prefs.tool = "track";
+        if (import.meta.env.MODE !== "chromebook") prefs.tool = "track";
         break;
       case "v":
       case "V":

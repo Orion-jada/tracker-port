@@ -10,7 +10,7 @@ Last updated: 2026-12-16. This document covers the Svelte 5 frontend for the Sim
   - lays out arrows, axes and labels.
 - **One host adapter.** `sim/host.ts` picks the host:
   - Tauri IPC in the Mac app.
-  - The dev-only WebAssembly build of the same Rust crate in a browser (`frontend/dev/sim-preview`, served by Vite at `/__sim-preview.wasm`). It never ships in a build.
+  - The browser worker runs a WebAssembly build of the same Rust crate through `crates/browser`. Vite serves it at `/__sim-preview.wasm` during local development. The Chromebook build ships `engine.wasm` alongside its static files.
   - A fixture host in unit tests.
 
   No mock physics exists anywhere in the app.
@@ -128,7 +128,7 @@ frontend/src/lib/
 
 - `npm test`: unit tests. `src/lib/sim/__tests__` and `src/lib/compare/__tests__` run the frontend against the real engine outputs in `api/fixtures/simulation/` through a test host. They cover history, paths, timeline blending, the Coalescer, error wording, the `SimDocument` gesture and undo model, comparison series, `CompareDoc` (derive, then compare, plus blockers, ranges, uncertainty, the stale-revision retry and export).
 - `npm run check`: svelte-check and TypeScript, strict.
-- **Browser preview** (`npm run dev`, then `npm run sim:preview-wasm` once): Simulation runs the real Rust engine compiled to WebAssembly. Video Analysis and Compare need the Mac app.
+- **Browser preview** (`npm run dev`, then `npm run sim:preview-wasm` once): Simulation runs the real Rust engine compiled to WebAssembly. For Video Analysis and Compare in the browser, use `npm run build:web` and `npm run preview:web` in `frontend/`.
 - **Driving the Mac app during development:** `npm run dev:remote -- <command> [json]` sends a fixed set of UI actions to the running app over Vite's HMR socket:
   - `state`, `mode`, `open-example`, `seek`
   - `click`, `select`, `type`, `key`

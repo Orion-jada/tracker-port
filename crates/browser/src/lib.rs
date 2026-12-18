@@ -1,4 +1,4 @@
-//! JSON bridge from the browser dev server to `tracker-simulation` (development only).
+//! JSON bridge for the dedicated browser worker.
 //!
 //! Protocol: the host writes the command name and JSON arguments into memory
 //! obtained from `bridge_alloc`, calls `bridge_call`, then reads the UTF-8
@@ -6,11 +6,12 @@
 //! means the response is JSON; 1 means it is an error string using the same
 //! codes as the Tauri `sim_*` commands.
 
+mod lab;
 use serde::Deserialize;
 use std::cell::RefCell;
 use tracker_simulation::{
-    ElectricFieldGridSpec, SimulationConfig, catalog, evaluate_electric_field_grid,
-    result_to_csv, run_simulation, validate_expression,
+    ElectricFieldGridSpec, SimulationConfig, catalog, evaluate_electric_field_grid, result_to_csv,
+    run_simulation, validate_expression,
 };
 
 thread_local! {
@@ -82,10 +83,11 @@ fn dispatch(command: &str, args: &str) -> Result<String, String> {
         }
         "sim_field_grid" => {
             let a: GridArgs = serde_json::from_str(args).map_err(json)?;
-            let grid = evaluate_electric_field_grid(&a.spec, &|| false).map_err(|e| e.to_string())?;
+            let grid =
+                evaluate_electric_field_grid(&a.spec, &|| false).map_err(|e| e.to_string())?;
             serde_json::to_string(&grid).map_err(json)
         }
-        other => Err(format!("unsupported_in_preview: {other}")),
+        other => lab::dispatch(other, args),
     }
 }
 

@@ -5,20 +5,35 @@ import { defineConfig, type Plugin } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 
 /**
- * Development only: serve the Rust simulation engine compiled to WebAssembly so the
+ * Serve the Rust engine compiled to WebAssembly so the
  * Simulation workspace can be previewed in a plain browser. Build it with
- * `npm run sim:preview-wasm`. Production builds and the Mac app never include it.
+ * `npm run sim:preview-wasm`. Only the Chromebook build includes it in production.
  */
 function simPreviewEngine(): Plugin {
   const wasmPath = fileURLToPath(
     new URL(
-      "../target/sim-preview/wasm32-unknown-unknown/release/sim_preview_bridge.wasm",
+      "../target/wasm32-unknown-unknown/release/tracker_browser.wasm",
       import.meta.url
     )
   );
   return {
     name: "sim-preview-engine",
-    apply: "serve",
+    apply: (_config, env) => env.command === "serve" || env.mode === "chromebook",
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, ctx) {
+        if (ctx.server) return;
+        const content = [
+          "default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'",
+          "style-src 'self' 'unsafe-inline'", "img-src 'self' blob: data:",
+          "object-src 'none'", "base-uri 'none'", "form-action 'none'",
+        ].join("; ");
+        return [{ tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content }, injectTo: "head-prepend" }];
+      },
+    },
+    async generateBundle() {
+      this.emitFile({ type: "asset", fileName: "engine.wasm", source: await readFile(wasmPath) });
+    },
     configureServer(server) {
       server.middlewares.use("/__sim-preview.wasm", async (_req, res) => {
         try {
