@@ -487,6 +487,12 @@
           <span class="hide-narrow">Guide</span>
         </button>
       {/if}
+      {#if web}
+        <a class="btn-ghost icon-btn" href="?benchmark" target="_blank" rel="noopener"
+          aria-label="Performance settings and device benchmark" title="Performance settings and device benchmark">
+          <Icons name="sliders" size={15} />
+        </a>
+      {/if}
       <button
         type="button"
         class="btn-ghost icon-btn"

@@ -7,10 +7,11 @@ const LOOKAHEAD = 5;
 const TIME_TOLERANCE = 1.01e-6;
 
 export function streamPlayback(
-  sink: Pick<VideoSampleSink, "samples">, media: Media, first: number, last: number, stride: number
+  sink: Pick<VideoSampleSink, "samples">, media: Media, first: number, last: number, stride: number, light = false
 ): VideoPlayback {
   const canvas = document.createElement("canvas");
-  const ratio = Math.min(1, 1280 / Math.max(media.width, media.height));
+  const lookahead = light ? 3 : LOOKAHEAD;
+  const ratio = Math.min(1, (light ? 720 : 1280) / Math.max(media.width, media.height));
   canvas.width = Math.max(1, Math.round(media.width * ratio));
   canvas.height = Math.max(1, Math.round(media.height * ratio));
   const ctx = canvas.getContext("2d");
@@ -31,7 +32,7 @@ export function streamPlayback(
     if (closed || filling || error || next > last) return;
     filling = true;
     try {
-      while (!closed && ready.length < LOOKAHEAD && next <= last) {
+      while (!closed && ready.length < lookahead && next <= last) {
         const result = await samples.next();
         if (result.done) {
           if (!closed) throw "The video ended before the last requested frame.";

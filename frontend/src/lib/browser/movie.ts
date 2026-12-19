@@ -2,6 +2,7 @@ import { BlobSource, EncodedPacketSink, Input, MP4, QTFF, VideoSampleSink, WEBM 
 import { quickTime } from "./quicktime";
 import type { Args, Media, Source, Version, TrackedBatch, Snapshot, VideoPlayback } from "../adapter/types";
 import { call } from "./engine";
+import { useLightPreview } from "./performance";
 import { streamPlayback } from "./playback";
 
 const SCALE = 1_000_000;
@@ -61,11 +62,11 @@ export class Movie {
     }
   }
 
-  play(first: number, last: number, stride: number) {
+  play(first: number, last: number, stride: number, light = useLightPreview()) {
     this.playback?.close();
     this.latest = -1;
     this.displayed = null;
-    this.playback = streamPlayback(this.sink, this.media, first, last, stride);
+    this.playback = streamPlayback(this.sink, this.media, first, last, stride, light);
     return this.playback;
   }
 
@@ -92,7 +93,7 @@ export class Movie {
       if (!sample || Math.abs(sample.timestamp - t.ticks / t.scale) > 1.01e-6) {
         throw "Chrome could not verify the requested frame. Marking is disabled for this frame.";
       }
-      const ratio = request.size === "full" ? 1 : Math.min(1, 960 / Math.max(this.media.width, this.media.height));
+      const ratio = request.size === "full" ? 1 : Math.min(1, (useLightPreview() ? 640 : 960) / Math.max(this.media.width, this.media.height));
       const width = Math.max(1, Math.round(this.media.width * ratio));
       const height = Math.max(1, Math.round(this.media.height * ratio));
       if (this.canvas.width !== width) this.canvas.width = width;

@@ -723,7 +723,7 @@ export class LabSession {
       const limit = speed === "slow" ? Math.min(clip.end, target + (firstPicture ? 0 : clip.stride)) : clip.end;
       // Allow for rounding of Chrome's animation timestamps. Otherwise two
       // 16.65 ms ticks miss a 30 fps deadline and alternate long/short holds.
-      const deadline = this.playAccumulatorS + (speed === "slow" ? 0.001 : 0);
+      const deadline = this.playAccumulatorS + (this.playback ? 0.001 : 0);
       while (target + clip.stride <= limit && elapsed(target + clip.stride) <= deadline) {
         target += clip.stride;
       }

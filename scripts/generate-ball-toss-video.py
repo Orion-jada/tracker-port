@@ -16,6 +16,7 @@ with exact SI physics at 200.0 px/m and origin at (110.0, 420.0):
     x = 870.0 px, y_eq = 240.0 px, A = 0.450 m (90 px), f = 1.250 Hz (T = 0.800 s,
     2.50 full cycles across 60 frames), demonstrating Sinusoidal curve fitting.
 
+Pass --benchmark to generate the separate 1080p 120 fps browser benchmark.
 Requires only Python 3 stdlib and ffmpeg on PATH.
 """
 from __future__ import annotations
@@ -358,7 +359,7 @@ def draw_spring(buf: bytearray, cx: float, top_y: float, bottom_y: float) -> Non
         draw_line_aa(buf, ax, ay, bx, by, 1.9, (186, 198, 214), 0.95)
 
 
-def build_background() -> bytearray:
+def build_background(rate: int = FPS) -> bytearray:
     """Render static matte physics lab wall, bench, ring stand, and 1.00 m meter stick."""
     buf = bytearray(WIDTH * HEIGHT * 3)
 
@@ -452,13 +453,13 @@ def build_background() -> bytearray:
     draw_text(buf, ax + 68, bot + 10, "1.00 m", (236, 238, 244), scale=2, alpha=0.92)
 
     # 7. Subtle studio lab slate in top-left corner (far outside motion paths)
-    draw_text(buf, 22, 18, "BALL TOSS LAB · 30 FPS", (176, 188, 206), scale=1, alpha=0.65)
+    draw_text(buf, 22, 18, f"BALL TOSS LAB · {rate} FPS", (176, 188, 206), scale=1, alpha=0.65)
     draw_text(buf, 22, 31, "CALIBRATION BAR 1.00 m", (138, 150, 168), scale=1, alpha=0.52)
 
     return buf
 
 
-def vertical_toss_y_m(frame: int) -> float:
+def vertical_toss_y_m(frame: float) -> float:
     """Exact height (m above tabletop ball-center level) for Orange & Blue balls."""
     if frame < LAUNCH_FRAME:
         # Smooth spring push from y = 0.00 m to y = 0.120 m before release at frame 5
@@ -473,7 +474,7 @@ def vertical_toss_y_m(frame: int) -> float:
     return max(0.0, VY_OUT_BOUNCE * u - 0.5 * G * u * u)
 
 
-def orange_ball_px(frame: int) -> tuple[float, float]:
+def orange_ball_px(frame: float) -> tuple[float, float]:
     y_m = vertical_toss_y_m(frame)
     if frame <= LAUNCH_FRAME:
         x_m = 0.0
@@ -483,18 +484,18 @@ def orange_ball_px(frame: int) -> tuple[float, float]:
     return (ORIGIN_X + x_m * PIXELS_PER_METER, ORIGIN_Y - y_m * PIXELS_PER_METER)
 
 
-def blue_ball_px(frame: int) -> tuple[float, float]:
+def blue_ball_px(frame: float) -> tuple[float, float]:
     y_m = vertical_toss_y_m(frame)
     return (BLUE_X_PX, ORIGIN_Y - y_m * PIXELS_PER_METER)
 
 
-def spring_bob_px(frame: int) -> tuple[float, float]:
+def spring_bob_px(frame: float) -> tuple[float, float]:
     t = frame / float(FPS)
     dy_m = SPRING_AMP_M * math.sin(2.0 * math.pi * SPRING_FREQ_HZ * t)
     return (SPRING_X_PX, SPRING_EQ_Y_PX - dy_m * PIXELS_PER_METER)
 
 
-def render_frame(bg: bytearray, frame: int) -> bytearray:
+def render_frame(bg: bytearray, frame: float, index: int) -> bytearray:
     buf = bytearray(bg)
 
     ox, oy = orange_ball_px(frame)
@@ -555,7 +556,7 @@ def render_frame(bg: bytearray, frame: int) -> bytearray:
     )
 
     # 5. Subtle frame index slate in top-right corner
-    draw_text(buf, WIDTH - 108, 18, f"FRAME {frame:02d}", (166, 178, 196), scale=1, alpha=0.62)
+    draw_text(buf, WIDTH - 108, 18, f"FRAME {index:02d}", (166, 178, 196), scale=1, alpha=0.62)
     t_s = frame / float(FPS)
     draw_text(buf, WIDTH - 108, 31, f"T {t_s:0.3f} s", (134, 146, 164), scale=1, alpha=0.52)
 
@@ -564,10 +565,13 @@ def render_frame(bg: bytearray, frame: int) -> bytearray:
 
 def main() -> None:
     root = Path(__file__).resolve().parents[1]
-    out_path = root / "assets" / "ball-toss-tutorial.mp4"
+    benchmark = "--benchmark" in sys.argv
+    rate = 120 if benchmark else FPS
+    count = 180 if benchmark else FRAME_COUNT
+    out_path = root / "assets" / ("benchmark-120.mp4" if benchmark else "ball-toss-tutorial.mp4")
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    bg = build_background()
+    bg = build_background(rate)
 
     cmd = [
         "ffmpeg",
@@ -581,10 +585,11 @@ def main() -> None:
         "-video_size",
         f"{WIDTH}x{HEIGHT}",
         "-framerate",
-        str(FPS),
+        str(rate),
         "-i",
         "pipe:0",
         "-an",
+        *(["-vf", "scale=1920:1080"] if benchmark else []),
         "-c:v",
         "libx264",
         "-preset",
@@ -594,7 +599,7 @@ def main() -> None:
         "-pix_fmt",
         "yuv420p",
         "-g",
-        "15",
+        "60" if benchmark else "15",
         "-bf",
         "0",
         "-movflags",
@@ -604,8 +609,8 @@ def main() -> None:
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     assert proc.stdin is not None
     try:
-        for frame in range(FRAME_COUNT):
-            proc.stdin.write(render_frame(bg, frame))
+        for frame in range(count):
+            proc.stdin.write(render_frame(bg, frame * FPS / rate, frame))
     finally:
         proc.stdin.close()
     rc = proc.wait()
@@ -613,6 +618,9 @@ def main() -> None:
         sys.exit(rc)
 
     size_kb = out_path.stat().st_size / 1024.0
+    if benchmark:
+        print(f"Wrote {out_path} ({size_kb:.1f} KiB, 1920x1080 @ {rate} fps, {count} frames)")
+        return
     print(f"Wrote {out_path} ({size_kb:.1f} KiB, {WIDTH}x{HEIGHT} @ {FPS} fps, {FRAME_COUNT} frames)")
     print(f"  Meter stick: ({RULER_AX}, {RULER_Y}) -> ({RULER_BX}, {RULER_Y}) = 1.00 m ({PIXELS_PER_METER} px/m)")
     print(f"  Orange launch (frame {LAUNCH_FRAME}): {orange_ball_px(LAUNCH_FRAME)}, bounce tau={TAU_BOUNCE:.4f}s (frame {LAUNCH_FRAME + TAU_BOUNCE * FPS:.2f})")

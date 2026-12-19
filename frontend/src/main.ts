@@ -7,7 +7,12 @@ if (!target) {
   throw new Error("Root element #app not found");
 }
 
-mount(App, { target });
+if (import.meta.env.MODE === "chromebook" && new URLSearchParams(location.search).has("benchmark")) {
+  const { default: Benchmark } = await import("./lib/browser/Benchmark.svelte");
+  mount(Benchmark, { target });
+} else {
+  mount(App, { target });
+}
 
 // Development only: terminal-driven UI actions for testing the desktop app
 if (import.meta.hot) {

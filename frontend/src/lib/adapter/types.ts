@@ -44,7 +44,7 @@ export type {
   Version,
 } from "../../../../api/tracker";
 
-import type { LabInvoke } from "../../../../api/tracker";
+import type { LabInvoke, Opened } from "../../../../api/tracker";
 
 export interface CloseGuard {
   onCloseRequested(handler: () => Promise<boolean>): Promise<() => void>;
@@ -59,6 +59,7 @@ export interface VideoPlayback {
 
 export interface HostAdapter {
   readonly isDesktop: boolean;
+  openSample?(file: File, lightweight: boolean, signal: AbortSignal): Promise<Opened>;
   startPlayback?(session: number, first: number, last: number, stride: number): VideoPlayback;
   invoke: LabInvoke;
   window: CloseGuard;

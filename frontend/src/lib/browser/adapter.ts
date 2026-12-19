@@ -29,6 +29,12 @@ export function createBrowserAdapter(): HostAdapter {
   let lastSession = 0;
   const recovery = new TabRecovery();
   const movies = new Map<number, Movie>();
+  // Synthetic benchmark sessions must never enter tab recovery.
+  const samples = new Map<number, boolean>();
+  function checkpoint(state: Snapshot) {
+    remember(state);
+    return samples.has(state.session) ? state : recovery.checkpoint(state);
+  }
   const snapshots = new Map<number, Snapshot>();
   function remember(state: Snapshot) {
     snapshots.set(state.session, state);
@@ -124,8 +130,8 @@ export function createBrowserAdapter(): HostAdapter {
         const result = await movie.scan(command === "lab_track"
           ? { ...req, options: [(req as Args["lab_track"]).options] }
           : req as Args["lab_track_many"] | Args["lab_stabilize"]);
-        if (!("runs" in result)) return recovery.checkpoint(remember(result));
-        const state = await recovery.checkpoint(remember(result.state));
+        if (!("runs" in result)) return checkpoint(result);
+        const state = await checkpoint(result.state);
         if (command === "lab_track") {
           const { track: _track, ...run } = result.runs[0]!;
           return { state, run };
@@ -139,13 +145,14 @@ export function createBrowserAdapter(): HostAdapter {
           if (!movie) throw "Relink the original video first.";
           movie.confirm(display, edit.type === "place" ? edit.frame : snapshots.get(session)?.camera_motion?.reference);
         }
-        return recovery.checkpoint(remember(await call<Snapshot>(command, args)));
+        return checkpoint(await call<Snapshot>(command, args));
       }
       case "lab_state": return remember(await call<Snapshot>(command, args));
       case "lab_close": {
         const { session } = args as Args["lab_close"];
         await call(command, args);
         movies.get(session)?.close();
+        samples.delete(session);
         movies.delete(session);
         snapshots.delete(session);
         recovery.clear(session);
@@ -170,10 +177,28 @@ export function createBrowserAdapter(): HostAdapter {
 
   return {
     isDesktop: false,
+    async openSample(file, lightweight, signal) {
+      const session = ++lastSession;
+      const movie = await Movie.open(file);
+      try {
+        signal.throwIfAborted();
+        const opened = await call<Opened>("open_video", {
+          session, media: movie.media, source: movie.source, clock: movie.clock,
+        });
+        samples.set(session, lightweight);
+        movies.set(session, movie);
+        remember(opened.state);
+        signal.addEventListener("abort", () => movie.close(), { once: true });
+        return opened;
+      } catch (err) {
+        movie.close();
+        throw err;
+      }
+    },
     startPlayback(session, first, last, stride) {
       const movie = movies.get(session);
       if (!movie) throw "Relink the original video first.";
-      return movie.play(first, last, stride);
+      return movie.play(first, last, stride, samples.get(session));
     },
     invoke,
     window: {

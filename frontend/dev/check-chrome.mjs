@@ -197,6 +197,55 @@ try {
     console.log("Tutorial", i, title);
     if (i < 18) await page.locator(".rail-foot button").filter({ hasText: "Next" }).click();
   }
+  // The standalone benchmark must leave no lab or recovery data behind.
+  const device = new URL(origin);
+  device.searchParams.set("benchmark", "");
+  await page.goto(device.href);
+  const run = button(/^Run benchmark$/);
+  await run.click();
+  await button(/^Cancel$/).click();
+  await page.getByText("Test cancelled.").waitFor();
+  const recoveryCount = () => page.evaluate(() =>
+    Object.keys(sessionStorage).filter(k => k.startsWith("tracker-port:recovery:")).length);
+  const before = await recoveryCount();
+  await run.click();
+  const reportButton = button(/^Download report$/);
+  await reportButton.waitFor({ timeout: 60000 });
+  const jsonDownload = page.waitForEvent("download");
+  await reportButton.click();
+  const file = await jsonDownload;
+  assert.equal(file.suggestedFilename(), "tracker-benchmark.json");
+  let reportText = "";
+  for await (const part of await file.createReadStream()) reportText += part;
+  const report = JSON.parse(reportText);
+  assert.equal(report.checks.length, 7);
+  assert.equal(report.physics.acceleration, -9.81);
+  assert.deepEqual(report.tracking.accepted, [54, 54]);
+  assert.equal(report.decoding.frames, 180);
+  assert.equal(report.standard.shown, 180);
+  assert.equal(report.standard.previewWidth, 1280);
+  assert.equal(report.light.shown, 180);
+  assert.equal(report.light.previewWidth, 720);
+  assert.ok(["standard", "light"].includes(report.recommendation));
+  assert.equal(await recoveryCount(), before);
+  assert.doesNotMatch(reportText, /Mozilla|https?:|\.mp4|\.json|blake3/i);
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await button(/^Copy report$/).click();
+  assert.equal(await page.getByLabel("Report text").inputValue(), reportText);
+  console.log("Benchmark passed", report.checks.map(c => c.detail), report.recommendation);
+
+  // Simulate unavailable video and storage on a managed device.
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "VideoDecoder", { value: undefined });
+    Object.defineProperty(window, "localStorage", { get() { throw new Error("Denied"); } });
+  });
+  await page.reload();
+  await page.getByLabel("Preview quality").selectOption("light");
+  await page.getByText(/blocked saving preview quality/).waitFor();
+  await run.click();
+  await reportButton.waitFor();
+  await page.getByText("Video unavailable", { exact: true }).waitFor();
+  await page.getByText(/100 fits in/).waitFor();
   assert.deepEqual(errors, []);
   console.log("Chrome passed graph zoom, Compare, Simulation, streamed playback, pause, calibration, four marks, CSV, save and relink.");
 } finally {

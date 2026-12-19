@@ -43,6 +43,14 @@ The top bar switches between three workspaces: **Video Analysis** (⌘1), **Simu
 - **Open Project** can also read compatible point-mass measurements from a single Tracker .trk or .trz tab. Use the Mac app for embedded movies. Save imports as JSON.
 - If the page reloads unexpectedly, choose **Restore** in the same tab and relink the original video. These temporary copies depend on tab storage. Save a JSON project before closing the tab or returning a shared Chromebook.
 
+### Test a school Chromebook
+
+Open the [device benchmark](https://orion-jada.github.io/tracker-port/?benchmark) in Chrome, choose **Run benchmark** and keep that tab visible. The same link is on the welcome screen and under the sliders icon in the toolbar. The test runs locally on synthetic video. Choose **Download report** to save `tracker-benchmark.json` or **Copy report** to share the results yourself. Check school rules before sharing.
+
+The test checks available decoders, runs 100 quadratic fits on a known trajectory, and tracks two balls for 54 frames each. It measures full-resolution seeks, decoding without a display speed limit, and frames drawn to a preview canvas. The 1080p clip contains 180 frames recorded at 120 fps, shown at 30 fps. Compare the standard and lightweight rows for missing frames and the longest gap. A good run on this short H.264 sample cannot guarantee performance on a longer movie, HEVC, 4K or an experiment with many graphs open.
+
+**Auto** prefers standard quality when the HD preview draws every frame, averages at least 28 fps, has at most 5% of gaps over 50 ms and no gap of 150 ms or more. Otherwise it can choose lightweight after a better run. Only the recommended and manually chosen modes persist on this browser. Change **Preview quality** to override Auto. Lightweight caps playback at 720 pixels on the long edge and buffers fewer frames. Scrubbing uses up to 640 pixels. Pausing, tracking and measurement still use full resolution.
+
 ### Build and test the browser app
 
 Use stable Rust and a current Node.js LTS. The production build serves the [Rust browser bridge](crates/browser/src) in a dedicated worker. The same Rust queries run on the Mac and in WebAssembly. The browser reads presentation timestamps from local video packets and checks the decoded sample before it permits marks.

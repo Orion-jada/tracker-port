@@ -143,7 +143,10 @@
       </div>
 
       {#if web}
-        <a class="web-notices" href="./notices.txt" target="_blank" rel="noopener">Source and licenses</a>
+        <div class="web-notices">
+          <a href="?benchmark" target="_blank" rel="noopener">Device benchmark</a>
+          <a href="./notices.txt" target="_blank" rel="noopener">Source and licenses</a>
+        </div>
       {/if}
 
       {#if workspace.recoveries.length > 0}
@@ -327,10 +330,13 @@
   }
 
   .web-notices {
-    color: var(--text-muted);
+    display: flex;
+    gap: 16px;
+    color: var(--text-secondary);
     font-size: var(--text-xs);
     margin-top: -12px;
   }
+  .web-notices a { color: inherit; }
 
   .host-notice {
     display: flex;
