@@ -84,6 +84,46 @@ describe("LabSession frame safety and revision serialization", () => {
     }
   });
 
+  it.each([120, 240])("shows each selected frame from a native %i fps movie after a stall", (fps) => {
+    let tick!: FrameRequestCallback;
+    vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => { tick = fn; return 1; });
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    let shown = -1;
+    const drawThrough = (frame: number) => {
+      if (frame <= shown) return null;
+      shown = frame;
+      return { frame, canvas: {} as HTMLCanvasElement };
+    };
+    setAdapterForTests({
+      isDesktop: false, startPlayback: () => ({ drawThrough, close: vi.fn() }),
+      invoke: vi.fn(), window: { onCloseRequested: async () => () => {}, destroyWindow: async () => {} },
+    });
+    try {
+      const opened = makeOpened();
+      opened.media.timestamps = Array.from({ length: 10 }, (_, ticks) => ({ ticks, scale: fps }));
+      const doc = new LabSession(opened, false, () => {});
+      expect(doc.playbackSpeed).toBe("slow");
+      doc.play();
+      const start = performance.now();
+      tick(start + 100);
+      expect(doc.currentFrame).toBe(0);
+      tick(start + 134);
+      expect(doc.currentFrame).toBe(0); // stride two at 30 displayed frames per second
+      tick(start + 167);
+      expect(doc.currentFrame).toBe(2);
+      tick(start + 400);
+      expect(doc.currentFrame).toBe(4);
+      expect(doc.currentTimeS).toBeCloseTo(4 / fps);
+      doc.playbackSpeed = 1;
+      expect(doc.currentTimeS).toBeCloseTo(4 / fps);
+      expect(new LabSession(makeOpened(), false, () => {}).hasSlowMotion).toBe(false);
+      doc.dispose();
+    } finally {
+      vi.unstubAllGlobals();
+      setAdapterForTests(null);
+    }
+  });
+
   it("blocks marking on proxy frames and discards out-of-order stale frames", async () => {
     const resolvers = new Map<number, (buf: ArrayBuffer) => void>();
     const invoke = vi.fn((cmd: string, args: Record<string, unknown>) => {

@@ -123,6 +123,51 @@ try {
   assert.equal(project.experiment.tracks[0].marks.length, 4);
   assert.equal(project.experiment.media.timestamps.length, 60);
   assert.ok(project.experiment.calibration.pixels_per_meter > 0);
+  // Relink a synthetic iPhone-style project. Its movie plays at 30 fps, while
+  // intervals 10–50 represent a cart filmed at 120 fps. Check the timestamps
+  // of the pictures that actually reach the stage, not just the playhead.
+  const ramp = structuredClone(project);
+  ramp.iphone_timing = {
+    estimated_capture_fps: 120, first_slow: 10, last_slow: 50,
+    presentation: ramp.experiment.media.timestamps,
+  };
+  ramp.experiment.media.timestamps = Array.from({ length: 60 }, (_, i) => ({
+    ticks: 4 * i - 3 * Math.max(0, Math.min(40, i - 10)), scale: 120,
+  }));
+  await page.reload();
+  await pick(/Open Project/, {
+    name: "slow.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(ramp)),
+  });
+  await pick(/Relink/, clip);
+  await page.getByText("Source video relinked.").first().waitFor();
+  await page.locator("canvas.stage-canvas[aria-busy=false]").waitFor();
+  const speed = page.locator(".speed-select");
+  assert.equal(await speed.inputValue(), "slow");
+  await page.evaluate(() => {
+    const sourceFrames = new WeakMap();
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    window.slowFrames = [];
+    CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
+      if (source instanceof VideoFrame) {
+        sourceFrames.set(this.canvas, Math.round(source.timestamp * 30 / 1e6));
+      }
+      if (this.canvas.classList.contains("stage-canvas") && sourceFrames.has(source)) {
+        window.slowFrames.push(sourceFrames.get(source));
+        sourceFrames.delete(source);
+      }
+      return draw.call(this, source, ...args);
+    };
+  });
+  await button(/^Play$/).click();
+  await page.getByText("Frame 59 of 59", { exact: true }).waitFor();
+  await page.locator("canvas.stage-canvas[aria-busy=false]").waitFor();
+  const middle = await page.evaluate(() => window.slowFrames.filter(f => f >= 10 && f <= 50));
+  assert.deepEqual(middle, Array.from({ length: 41 }, (_, i) => 10 + i));
+  const experimentTime = page.locator(".readout-time .time-val");
+  assert.equal(Number(await experimentTime.textContent()), 0.967);
+  await speed.selectOption("1");
+  assert.equal(Number(await experimentTime.textContent()), 0.967);
+  console.log("Chrome displayed all 41 slow-motion pictures with the correct experiment time.");
   await page.reload();
   await pick(/Open Project/, { name: "test.json", mimeType: "application/json", buffer: Buffer.from(saved) });
   await pick(/Relink/, clip);

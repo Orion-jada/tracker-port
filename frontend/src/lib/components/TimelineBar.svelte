@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onDestroy, tick } from "svelte";
-  import { prefs } from "../state/prefs.svelte";
   import type { LabSession } from "../state/store.svelte";
   import { theme } from "../state/theme.svelte";
   import { beginDrag, type DragSession } from "../utils/dragGuard";
@@ -242,13 +241,19 @@
       <select
         class="speed-select num"
         aria-label="Playback speed (viewing only)"
-        title="Playback speed — viewing only, does not change experiment time"
-        value={prefs.playbackSpeed}
+        title={doc.hasSlowMotion
+          ? "Slo-mo shows each selected frame. 1× plays in real time. Measurements stay the same."
+          : "Playback speed — viewing only, does not change experiment time"}
+        value={doc.playbackSpeed}
         onchange={(e) => {
-          prefs.playbackSpeed = Number(e.currentTarget.value);
+          const value = e.currentTarget.value;
+          doc.playbackSpeed = value === "slow" ? "slow" : Number(value);
           doc.tutorialActivity.changedPlaybackSpeed = true;
         }}
       >
+        {#if doc.hasSlowMotion}
+          <option value="slow">Slo-mo</option>
+        {/if}
         {#each SPEEDS as s}
           <option value={s}>{s}×</option>
         {/each}
