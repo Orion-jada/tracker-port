@@ -16,6 +16,16 @@ enum Scan {
     Camera(CameraScan),
 }
 impl Scan {
+    fn request(&self, session: &tracker_engine::Session, windowed: bool) -> Result<String, String> {
+        if windowed
+            && let Self::Track(pass) = self
+            && let Some(windows) = pass.search_windows(session)
+        {
+            return encode(json!({"frame": pass.next_frame(), "windows": windows}));
+        }
+        encode(self.next())
+    }
+
     fn next(&self) -> Option<usize> {
         match self {
             Self::Track(pass) => pass.next_frame(),
@@ -24,8 +34,8 @@ impl Scan {
     }
 }
 
-// The JS worker copies exactly one full-resolution, upright frame into this
-// scratch buffer before dispatch. Matching is symmetric in red and blue.
+// The worker fills all requested upright pixels at their original offsets.
+// Camera scans and seeds always receive the complete frame.
 thread_local! { static BUFFER:RefCell<Vec<u8>>=const{RefCell::new(Vec::new())}; }
 #[unsafe(no_mangle)]
 pub extern "C" fn bridge_buffer(len: usize) -> *mut u8 {
@@ -222,6 +232,8 @@ pub(super) fn dispatch(command: &str, args: &str) -> Result<String, String> {
                 struct Start {
                     options: Option<Vec<TrackingOptions>>,
                     camera: Option<CameraOptions>,
+                    #[serde(default)]
+                    windowed: bool,
                     frame: usize,
                 }
                 let start: Start = decode(args)?;
@@ -243,16 +255,18 @@ pub(super) fn dispatch(command: &str, args: &str) -> Result<String, String> {
                         _ => Err("stale_frame".to_string()),
                     }
                 })?;
-                let next = scan.next();
+                let next = scan.request(session, start.windowed)?;
                 lab.scan = Some((h.revision, scan));
-                encode(next)
+                Ok(next)
             }
             "scan_frame" => {
                 #[derive(Deserialize)]
                 struct Step {
                     frame: usize,
+                    #[serde(default)]
+                    windowed: bool,
                 }
-                let frame = decode::<Step>(args)?.frame;
+                let Step { frame, windowed } = decode::<Step>(args)?;
                 let (rev, scan) = lab.scan.as_mut().ok_or("No active scan")?;
                 if *rev != h.revision {
                     return Err("stale_revision".into());
@@ -268,7 +282,7 @@ pub(super) fn dispatch(command: &str, args: &str) -> Result<String, String> {
                         }
                     })
                     .map_err(msg)?;
-                encode(scan.next())
+                scan.request(session, windowed)
             }
             "scan_commit" => {
                 let (rev, scan) = lab.scan.take().ok_or("No active scan")?;

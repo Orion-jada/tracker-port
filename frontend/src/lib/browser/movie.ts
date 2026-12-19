@@ -1,4 +1,5 @@
 import { BlobSource, EncodedPacketSink, Input, MP4, QTFF, VideoSampleSink, WEBM } from "mediabunny";
+import { packedSize, type Square } from "./windows";
 import { quickTime } from "./quicktime";
 import type { Args, Media, Source, Version, TrackedBatch, Snapshot, VideoPlayback } from "../adapter/types";
 import { call } from "./engine";
@@ -7,6 +8,7 @@ import { streamPlayback } from "./playback";
 
 const SCALE = 1_000_000;
 const MAX_FRAMES = 100_000;
+type NextFrame = null | number | { frame: number; windows: Square[] };
 
 export class Movie {
   private canvas = document.createElement("canvas");
@@ -24,13 +26,20 @@ export class Movie {
   ) {}
 
   static async open(file: File) {
-    if (!("VideoDecoder" in globalThis)) {
+    if (typeof VideoDecoder === "undefined") {
       throw "Video needs WebCodecs in Chrome on HTTPS or localhost. You can still open project data.";
     }
     const input = new Input({ source: new BlobSource(file), formats: [MP4, QTFF, WEBM] });
     try {
       const track = await input.getPrimaryVideoTrack();
-      if (!track || !(await track.canDecode())) throw "This device cannot decode this movie. Try H.264 MP4.";
+      if (!track) throw "No video track found.";
+      if (!(await track.canDecode())) {
+        if (await track.getCodec() !== "hevc") throw "This device cannot decode this movie. Try H.264 MP4.";
+        // Load the software decoder only for unsupported HEVC profiles.
+        const { registerHevcDecoder } = await import("@hevcjs/mediabunny-plugin");
+        await registerHevcDecoder({ workerUrl: new URL("assets/decode-worker.js", document.baseURI).href });
+        if (!(await track.canDecode())) throw "Unsupported HEVC profile. Try an H.264 copy of the original movie.";
+      }
       const width = await track.getDisplayWidth();
       const height = await track.getDisplayHeight();
       if (width > 4096 || height > 4096 || width * height > 4096 * 2160) {
@@ -130,22 +139,35 @@ export class Movie {
     try {
       // The displayed canvas is already the verified seed. Later scans need a
       // separate canvas so retries cannot silently reuse the last matched image.
-      let next = await call<number | null>("scan_begin", { ...version, frame, ...config }, undefined, pixels());
+      let next = await call<NextFrame>("scan_begin", { ...version, frame, ...config, windowed: tracking }, undefined, pixels());
       if (next !== null) {
-        const canvas = new OffscreenCanvas(width, height);
+        const canvas = new OffscreenCanvas(1, 1);
         const draw = canvas.getContext("2d", { willReadFrequently: true })!;
-        const first = timestamps[next]!;
+        const first = timestamps[typeof next === "number" ? next : next.frame]!;
         for await (const sample of this.sink.samples(first.ticks / first.scale - 0.000001)) {
+          const index: number = typeof next === "number" ? next : next.frame;
+          const windows: Square[] | undefined = typeof next === "number" ? undefined : next.windows;
           try {
             this.confirm(display, frame);
-            const t = timestamps[next]!;
+            const t = timestamps[index]!;
             const delta = sample.timestamp - t.ticks / t.scale;
             if (delta < -1.01e-6) continue;
             if (delta > 1.01e-6) throw "A video frame is missing. Scan cancelled without changes.";
-            sample.draw(draw, 0, 0, width, height);
+            const { columns, rows } = windows ? packedSize(windows) : { columns: width, rows: height };
+            if (canvas.width !== columns) canvas.width = columns;
+            if (canvas.height !== rows) canvas.height = rows;
+            if (windows) {
+              let top = 0;
+              for (const [x, y, side] of windows) {
+                sample.draw(draw, x, y, side, side, 0, top, side, side);
+                top += side;
+              }
+            } else sample.draw(draw, 0, 0, width, height);
           } finally { sample.close(); }
-          const bytes = draw.getImageData(0, 0, width, height).data.buffer as ArrayBuffer;
-          next = await call<number | null>("scan_frame", { ...version, frame: next }, undefined, bytes);
+          const bytes = draw.getImageData(0, 0, canvas.width, canvas.height).data.buffer as ArrayBuffer;
+          next = await call<NextFrame>("scan_frame", {
+            ...version, frame: index, windowed: tracking, layout: windows && { width, height, windows },
+          }, undefined, bytes);
           if (next === null) break;
         }
       }

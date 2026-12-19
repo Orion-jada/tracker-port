@@ -17,6 +17,7 @@
     "dev:remote": "node dev/remote.mjs"
   },
   "dependencies": {
+    "@hevcjs/mediabunny-plugin": "0.2.0",
     "@tauri-apps/api": "^2.5.0",
     "mediabunny": "1.66.8"
   },

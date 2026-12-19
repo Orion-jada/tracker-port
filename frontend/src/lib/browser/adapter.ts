@@ -29,7 +29,7 @@ export function createBrowserAdapter(): HostAdapter {
   let lastSession = 0;
   const recovery = new TabRecovery();
   const movies = new Map<number, Movie>();
-  // Synthetic benchmark sessions must never enter tab recovery.
+  // Benchmark sessions must never enter tab recovery.
   const samples = new Map<number, boolean>();
   function checkpoint(state: Snapshot) {
     remember(state);
@@ -177,14 +177,26 @@ export function createBrowserAdapter(): HostAdapter {
 
   return {
     isDesktop: false,
-    async openSample(file, lightweight, signal) {
+    async openSample(file, lightweight, signal, project) {
       const session = ++lastSession;
       const movie = await Movie.open(file);
       try {
         signal.throwIfAborted();
-        const opened = await call<Opened>("open_video", {
-          session, media: movie.media, source: movie.source, clock: movie.clock,
-        });
+        let opened: Opened;
+        if (project !== undefined) {
+          opened = await call<Opened>("open_project", { session, name: "replay.json", text: project });
+          const version = { session, revision: opened.state.history.revision };
+          try {
+            opened.state = await call<Snapshot>("lab_relink", { ...version, media: movie.media, source: movie.source });
+          } catch (err) {
+            await call("lab_close", { ...version, discard: true });
+            throw err;
+          }
+        } else {
+          opened = await call<Opened>("open_video", {
+            session, media: movie.media, source: movie.source, clock: movie.clock,
+          });
+        }
         samples.set(session, lightweight);
         movies.set(session, movie);
         remember(opened.state);

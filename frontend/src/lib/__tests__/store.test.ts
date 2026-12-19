@@ -49,6 +49,7 @@ describe("LabSession frame safety and revision serialization", () => {
     const close = vi.fn();
     const drawThrough = vi.fn()
       .mockReturnValueOnce(null)
+      .mockReturnValueOnce({ frame: 0, canvas: {} })
       .mockReturnValueOnce({ frame: 2, canvas: {} });
     const startPlayback = vi.fn(() => ({ close, drawThrough }));
     const invoke = vi.fn(async (_cmd, args) => makeFrameBuf(1, args.request, args.frame));
@@ -67,7 +68,9 @@ describe("LabSession frame safety and revision serialization", () => {
       expect(doc.currentFrame).toBe(0);
       expect(doc.canMarkCurrentFrame).toBe(false);
       tick(start + 160);
-      expect(drawThrough).toHaveBeenLastCalledWith(4);
+      expect(drawThrough).toHaveBeenLastCalledWith(0);
+      tick(start + 240);
+      expect(drawThrough).toHaveBeenLastCalledWith(2);
       expect(doc.currentFrame).toBe(2);
       expect(doc.canMarkCurrentFrame).toBe(false);
       doc.pause();

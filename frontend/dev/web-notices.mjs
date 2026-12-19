@@ -29,7 +29,7 @@ for (const pkg of metadata.packages) {
   if (!pkg.source || !names.has(pkg.name + " v" + pkg.version)) continue;
   collect(dirname(pkg.manifest_path), pkg.name + " " + pkg.version + "  https://crates.io/crates/" + pkg.name + "/" + pkg.version);
 }
-for (const name of ["svelte", "@tauri-apps/api", "mediabunny"]) {
+for (const name of ["svelte", "@tauri-apps/api", "mediabunny", "@hevcjs/core", "@hevcjs/mediabunny-plugin", "mp4box"]) {
   const directory = join(root, "frontend/node_modules", name);
   const { version } = JSON.parse(read(join(directory, "package.json")));
   collect(directory, name + " " + version + "  https://www.npmjs.com/package/" + name + "/v/" + version);

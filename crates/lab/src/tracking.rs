@@ -497,6 +497,21 @@ impl Marker {
         }
     }
 
+    fn prediction(&self, dt: f64, pose: CameraPose) -> Point {
+        let mut prediction = self.predict(dt);
+        if let Some(gap) = &self.gap {
+            prediction = if let Some((_, _, p)) = gap.pending {
+                Point {
+                    x: p.x + (p.x - self.last.x) * dt / gap.elapsed,
+                    y: p.y + (p.y - self.last.y) * dt / gap.elapsed,
+                }
+            } else {
+                self.predict(dt + gap.elapsed)
+            };
+        }
+        pose.to_image(prediction)
+    }
+
     fn locate(
         &mut self,
         image: &[u8],
@@ -509,19 +524,10 @@ impl Marker {
             return None;
         };
         let mut opt = self.opt;
-        let mut prediction = self.predict(dt);
-        if let Some(gap) = &self.gap {
+        if self.gap.is_some() {
             opt.minimum = opt.minimum.max(0.75);
-            prediction = if let Some((_, _, p)) = gap.pending {
-                Point {
-                    x: p.x + (p.x - self.last.x) * dt / gap.elapsed,
-                    y: p.y + (p.y - self.last.y) * dt / gap.elapsed,
-                }
-            } else {
-                self.predict(dt + gap.elapsed)
-            };
         }
-        let prediction = pose.to_image(prediction);
+        let prediction = self.prediction(dt, pose);
         if !prediction.x.is_finite() || !prediction.y.is_finite() {
             self.miss(frame, dt, 0.);
             return None;
@@ -786,6 +792,40 @@ impl TrackingPass {
     pub fn next_frame(&self) -> Option<usize> {
         self.next
     }
+    /// Full-resolution squares needed for the next search (x, y, side).
+    /// A host may update just these pixels in a frame-sized scratch buffer.
+    /// None means use the entire frame, including for small or crowded images.
+    pub fn search_windows(&self, session: &Session) -> Option<Vec<[usize; 3]>> {
+        let frame = self.next?;
+        let pose = session.camera_pose(frame)?;
+        let dt = session.time_at(frame).ok()? - self.time;
+        let (w, h) = (self.size.0 as usize, self.size.1 as usize);
+        let mut windows = Vec::new();
+        let mut rows = 0;
+        let mut columns = 0;
+        for marker in self.markers.iter().filter(|m| m.stop.is_none()) {
+            let p = marker.prediction(dt, pose);
+            if !p.x.is_finite() || !p.y.is_finite() {
+                return None;
+            }
+            // Include the entire search, scaled blur template, pooled pixel
+            // footprint and the +/-1 alignment retries. Pooling shifts inward
+            // at image edges, so shift the whole square instead of clipping.
+            let scale = marker.context.as_ref().map_or(1, |c| c.scale);
+            let pad = marker.opt.search as usize + marker.opt.radius as usize * scale + scale + 2;
+            let side = 2 * pad + 1;
+            if side > w.min(h) {
+                return None;
+            }
+            let start =
+                |v: f64, edge: usize| (v.round() as usize).saturating_sub(pad).min(edge - side);
+            windows.push([start(p.x, w), start(p.y, h), side]);
+            rows += side;
+            columns = columns.max(side);
+        }
+        (!windows.is_empty() && rows <= 4096 && rows * columns < w * h / 2).then_some(windows)
+    }
+
     pub fn push(&mut self, session: &Session, frame: usize, image: &[u8]) -> Result<()> {
         let e = session.experiment();
         if self.next != Some(frame)
@@ -893,6 +933,71 @@ mod tests {
             }
         }
         image
+    }
+
+    #[test]
+    fn moving_windows_match_full_frames_near_an_edge_and_across_a_gap() {
+        use tracker_engine::{Media, Timestamp};
+        const W: usize = 2560;
+        const H: usize = 192;
+        let mut session = Session::new(Media {
+            width: W as u32,
+            height: H as u32,
+            timestamps: (0..8).map(|ticks| Timestamp { ticks, scale: 30 }).collect(),
+        })
+        .unwrap();
+        session
+            .place_many(
+                1,
+                &[Mark {
+                    frame: 0,
+                    pixel: Point { x: 20., y: 96. },
+                }],
+            )
+            .unwrap();
+        let render = |frame: usize| {
+            let mut pixels = vec![0; W * H * 4];
+            if frame != 3 {
+                for y in 91..102 {
+                    for x in 15..26 {
+                        pixels[4 * (W * y + x + frame * 12) + 1] = 255;
+                    }
+                }
+            }
+            pixels
+        };
+        let options = [TrackingOptions {
+            track: 1,
+            start: 0,
+            end: 7,
+            radius: 7,
+            search: 24,
+            minimum: 0.6,
+            max_gap: 5,
+        }];
+        let mut full = TrackingPass::new(&session, &options, &render(0)).unwrap();
+        let mut partial = TrackingPass::new(&session, &options, &render(0)).unwrap();
+        assert!(partial.markers[0].context.is_some());
+        for frame in 1..=7 {
+            let image = render(frame);
+            let [x, y, side] = partial.search_windows(&session).unwrap()[0];
+            if frame == 1 {
+                assert_eq!(x, 0);
+            }
+            if frame == 7 {
+                assert!(x > 0);
+            }
+            let mut scratch = vec![177; image.len()];
+            for row in y..y + side {
+                let offset = 4 * (row * W + x);
+                let range = offset..offset + 4 * side;
+                scratch[range.clone()].copy_from_slice(&image[range]);
+            }
+            full.push(&session, frame, &image).unwrap();
+            partial.push(&session, frame, &scratch).unwrap();
+            assert_eq!(full.markers[0].accepted, partial.markers[0].accepted);
+        }
+        assert_eq!(partial.commit(&mut session).unwrap()[0].run.accepted, 6);
     }
 
     #[test]

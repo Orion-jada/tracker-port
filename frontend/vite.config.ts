@@ -34,8 +34,15 @@ function simPreviewEngine(): Plugin {
     async generateBundle() {
       const tutorial = new URL("../assets/ball-toss-tutorial.mp4", import.meta.url);
       this.emitFile({ type: "asset", fileName: "ball-toss-tutorial.mp4", source: await readFile(tutorial) });
-      const benchmark = new URL("../assets/benchmark-120.mp4", import.meta.url);
-      this.emitFile({ type: "asset", fileName: "benchmark-120.mp4", source: await readFile(benchmark) });
+      // Use same-origin worker assets so the app needs no blob worker permission.
+      for (const asset of ["mediabunny-plugin/dist/decode-worker.js", "core/dist/wasm/hevc-decode.js", "core/dist/wasm/hevc-decode.wasm"]) {
+        const source = await readFile(new URL("./node_modules/@hevcjs/" + asset, import.meta.url));
+        this.emitFile({ type: "asset", fileName: "assets/" + asset.split("/").pop(), source });
+      }
+      for (const fileName of ["benchmark-120.mp4", "benchmark-4k.mp4", "benchmark-hevc.mp4"]) {
+        const source = await readFile(new URL("../assets/" + fileName, import.meta.url));
+        this.emitFile({ type: "asset", fileName, source });
+      }
       this.emitFile({ type: "asset", fileName: "engine.wasm", source: await readFile(wasmPath) });
     },
     configureServer(server) {

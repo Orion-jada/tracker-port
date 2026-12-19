@@ -59,7 +59,7 @@ export interface VideoPlayback {
 
 export interface HostAdapter {
   readonly isDesktop: boolean;
-  openSample?(file: File, lightweight: boolean, signal: AbortSignal): Promise<Opened>;
+  openSample?(file: File, lightweight: boolean, signal: AbortSignal, project?: string): Promise<Opened>;
   startPlayback?(session: number, first: number, last: number, stride: number): VideoPlayback;
   invoke: LabInvoke;
   window: CloseGuard;

@@ -1,3 +1,4 @@
+import { unpackFrame, type Layout } from "./windows";
 // One Rust instance per page. Keep numerical work and file hashing off the UI thread.
 interface Bridge {
   memory: WebAssembly.Memory;
@@ -64,9 +65,13 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
       engine ??= await load(url);
       if (command === "scan_begin" || command === "scan_frame" || command === "open_tracker") {
         if (!pixels) throw "Missing input bytes";
-        const ptr = engine.bridge_buffer(pixels.byteLength);
+        const layout: Layout | undefined = command === "scan_frame" ? JSON.parse(json).layout : undefined;
+        const size = layout ? layout.width * layout.height * 4 : pixels.byteLength;
+        const ptr = engine.bridge_buffer(size);
         if (!ptr) throw "Empty or oversized input";
-        new Uint8Array(engine.memory.buffer, ptr, pixels.byteLength).set(new Uint8Array(pixels));
+        const target = new Uint8Array(engine.memory.buffer, ptr, size);
+        if (layout) unpackFrame(target, new Uint8Array(pixels), layout);
+        else target.set(new Uint8Array(pixels));
       }
       const result = file ? await fingerprint(engine, file) : call(engine, command, json);
       self.postMessage({ id, result });

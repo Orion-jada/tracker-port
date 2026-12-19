@@ -1,6 +1,7 @@
 // End-to-end check of the production build under a non-root URL. Use a temporary
 // browser profile, synthetic media, and a sandboxed file handle for the save dialog.
 import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { preview } from "vite";
@@ -200,6 +201,15 @@ try {
   // The standalone benchmark must leave no lab or recovery data behind.
   const device = new URL(origin);
   device.searchParams.set("benchmark", "");
+  // Exercise the local software path even on machines with native HEVC.
+  const requested = new Set();
+  page.on("request", r => requested.add(new URL(r.url()).pathname.split("/").pop()));
+  await page.addInitScript(() => {
+    if (!window.VideoDecoder) return;
+    const supports = VideoDecoder.isConfigSupported.bind(VideoDecoder);
+    VideoDecoder.isConfigSupported = config => /^(hvc1|hev1)/.test(config.codec)
+      ? Promise.resolve({ supported: false, config }) : supports(config);
+  });
   await page.goto(device.href);
   const run = button(/^Run benchmark$/);
   await run.click();
@@ -218,7 +228,14 @@ try {
   let reportText = "";
   for await (const part of await file.createReadStream()) reportText += part;
   const report = JSON.parse(reportText);
-  assert.equal(report.checks.length, 7);
+  assert.equal(report.benchmark, 2);
+  assert.equal(report.checks.length, 10);
+  assert.equal(report.uhd.expected, 60);
+  assert.deepEqual(report.uhdTracking.accepted, [54, 54]);
+  assert.equal(report.codecs.HEVC, false);
+  assert.equal(report.hevc.expected, 24);
+  assert.ok(report.hevc.shown > 1);
+  assert.ok(requested.has("hevc-decode.wasm"));
   assert.equal(report.physics.acceleration, -9.81);
   assert.deepEqual(report.tracking.accepted, [54, 54]);
   assert.equal(report.decoding.frames, 180);
@@ -233,6 +250,30 @@ try {
   await button(/^Copy report$/).click();
   assert.equal(await page.getByLabel("Report text").inputValue(), reportText);
   console.log("Benchmark passed", report.checks.map(c => c.detail), report.recommendation);
+
+  // A private replay must check the fingerprint, never publish a name or
+  // persist the temporary changes. Reuse the synthetic saved lab above.
+  const files = [
+    { name: "private.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(ramp)) },
+    { name: "private.mp4", mimeType: "video/mp4", buffer: readFileSync(clip) },
+  ];
+  const replay = page.getByLabel("Lab project and video");
+  await replay.setInputFiles([files[0], { ...files[1], buffer: readFileSync(
+    new URL("../../assets/benchmark-120.mp4", import.meta.url)) }]);
+  await page.getByText(/matching original movie/).first().waitFor();
+  await replay.setInputFiles(files);
+  await page.getByText(/Verified in memory/).first().waitFor();
+  await reportButton.waitFor();
+  await button(/^Copy report$/).click();
+  const labText = await page.getByLabel("Report text").inputValue();
+  assert.doesNotMatch(labText, /private|https?:|\.mp4|\.json|blake3|pixel|fingerprint/i);
+  const { lab } = JSON.parse(labText);
+  assert.equal(lab.captureFps, 120);
+  assert.equal(lab.playback.shown, 60);
+  assert.equal(lab.analysis.rows, 60);
+  assert.ok(lab.roundTripMs >= 0);
+  assert.equal(await recoveryCount(), before);
+  console.log("Lab replay verified saved measurements, matching video and report privacy.");
 
   // Simulate unavailable video and storage on a managed device.
   await page.addInitScript(() => {

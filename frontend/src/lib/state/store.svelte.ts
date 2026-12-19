@@ -648,6 +648,18 @@ export class LabSession {
     this.seekFrame(target, "full");
   }
 
+  slowMotionClock() {
+    // Rendered iPhone movies already contain the slowdown. A native high-rate
+    // file instead needs its presentation intervals stretched for viewing.
+    const presentation = this.iphoneTiming?.presentation ?? this.media.timestamps;
+    const fileFps = estimateNativeFps(this.media) ?? 0;
+    const stretch = !this.iphoneTiming && fileFps >= 100 ? fileFps / 30 : 1;
+    return (frame: number) => {
+      const t = presentation[frame]!;
+      return (t.ticks / t.scale) * stretch;
+    };
+  }
+
   togglePlay(): void {
     if (this.playing) {
       this.pause();
@@ -695,15 +707,7 @@ export class LabSession {
     this.playLastTs = performance.now();
     this.playAccumulatorS = 0;
 
-    // Rendered iPhone movies already contain the slowdown. A native high-rate
-    // file instead needs its presentation intervals stretched for viewing.
-    const presentation = this.iphoneTiming?.presentation ?? this.media.timestamps;
-    const fileFps = estimateNativeFps(this.media) ?? 0;
-    const stretch = !this.iphoneTiming && fileFps >= 100 ? fileFps / 30 : 1;
-    const movieTime = (frame: number) => {
-      const t = presentation[frame]!;
-      return (t.ticks / t.scale) * stretch;
-    };
+    const movieTime = this.slowMotionClock();
     let firstPicture = true;
 
     const tick = (now: number) => {
@@ -720,7 +724,8 @@ export class LabSession {
       let target = this.currentFrame;
       // Slo-mo shows every selected picture, even after a late decode or
       // missed screen refresh. Numeric rates can still catch up to real time.
-      const limit = speed === "slow" ? Math.min(clip.end, target + (firstPicture ? 0 : clip.stride)) : clip.end;
+      const limit = this.playback && firstPicture ? target
+        : speed === "slow" ? Math.min(clip.end, target + clip.stride) : clip.end;
       // Allow for rounding of Chrome's animation timestamps. Otherwise two
       // 16.65 ms ticks miss a 30 fps deadline and alternate long/short holds.
       const deadline = this.playAccumulatorS + (this.playback ? 0.001 : 0);
@@ -733,7 +738,7 @@ export class LabSession {
           const drawn = this.playback.drawThrough(target);
           if (drawn) {
             this.playAccumulatorS -= elapsed(drawn.frame);
-            if (speed === "slow" && (firstPicture || this.playAccumulatorS > 1 / 30)) {
+            if (firstPicture || (speed === "slow" && this.playAccumulatorS > 1 / 30)) {
               this.playAccumulatorS = 0;
             }
             firstPicture = false;
