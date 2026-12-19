@@ -125,6 +125,10 @@
           Frames are spaced 1/{captureFps || "fps"} s apart from the clip start — use the rate the
           phone recorded at.
         </p>
+      {:else if doc.iphoneTiming}
+        <p class="note">Estimated iPhone timing is active. Frames {doc.iphoneTiming.first_slow}–{doc.iphoneTiming.last_slow}
+          use {doc.iphoneTiming.estimated_capture_fps} fps. The regular-speed ends and transitions use their own timing.
+          A manual rate overrides the whole clip.</p>
       {:else}
         <p class="note">
           Times come from the video’s own timestamps{#if nativeFps !== null}{" "}(about {formatNum(nativeFps, 2)} fps){/if}.

@@ -39,6 +39,24 @@ pub(crate) fn open(path: &Path) -> Result<Document> {
     imported(parse(&data)?.experiment)
 }
 
+impl Document {
+    /// Measurements-only import for a browser. Never follow paths or extract a movie.
+    pub fn tracker_data(bytes: &[u8], zipped: bool) -> Result<Self> {
+        if bytes.len() as u64 > MAX_XML {
+            return Err(Error::Invalid("choose a Tracker project up to 16 MiB"));
+        }
+        let data = if zipped {
+            archive::read_tab(std::io::Cursor::new(bytes))?.1
+        } else {
+            parse(
+                std::str::from_utf8(bytes)
+                    .map_err(|_| Error::Invalid("expected UTF-8 Tracker XML"))?,
+            )?
+        };
+        imported(data.experiment)
+    }
+}
+
 fn imported(experiment: Experiment) -> Result<Document> {
     let mut session = Session::load(experiment)?;
     session.mark_unsaved();

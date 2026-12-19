@@ -3,13 +3,44 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{cell::RefCell, collections::BTreeMap};
 use tracker_engine::{Edit, MeasurementOptions, Media};
-use tracker_lab::{Document, Query, Source};
+use tracker_lab::{
+    CameraOptions, CameraScan, Document, Query, Source, TrackingOptions, TrackingPass,
+};
 use tracker_simulation::{
     ComparisonOptions, DerivationHints, ModelType, SimulationConfig, compare_experiment,
     comparison_to_csv, derive_initial_conditions,
 };
 
+enum Scan {
+    Track(TrackingPass),
+    Camera(CameraScan),
+}
+impl Scan {
+    fn next(&self) -> Option<usize> {
+        match self {
+            Self::Track(pass) => pass.next_frame(),
+            Self::Camera(pass) => pass.next_frame(),
+        }
+    }
+}
+
+// The JS worker copies exactly one full-resolution, upright frame into this
+// scratch buffer before dispatch. Matching is symmetric in red and blue.
+thread_local! { static BUFFER:RefCell<Vec<u8>>=const{RefCell::new(Vec::new())}; }
+#[unsafe(no_mangle)]
+pub extern "C" fn bridge_buffer(len: usize) -> *mut u8 {
+    if len == 0 || len > 4096 * 2160 * 4 {
+        return std::ptr::null_mut();
+    }
+    BUFFER.with(|p| {
+        let mut p = p.borrow_mut();
+        p.resize(len, 0);
+        p.as_mut_ptr()
+    })
+}
+
 struct Lab {
+    scan: Option<(u64, Scan)>,
     doc: Document,
     filename: Option<String>,
     linked: bool,
@@ -68,6 +99,10 @@ struct Derive {
 
 #[derive(Deserialize)]
 struct Movie {
+    #[serde(default)]
+    clock: Vec<f64>,
+    #[serde(default)]
+    tutorial: bool,
     media: Media,
     source: Source,
 }
@@ -88,10 +123,27 @@ impl Lab {
 
     fn open(command: &str, args: &str) -> Result<Self, String> {
         let mut filename = None;
-        let doc = match command {
+        let mut doc = match command {
             "open_video" => {
                 let movie: Movie = decode(args)?;
-                Document::from_index(movie.media, movie.source)
+                let mut doc =
+                    Document::from_index(movie.media, movie.source, &movie.clock).map_err(msg)?;
+                if movie.tutorial {
+                    let mut e = doc.session.experiment().clone();
+                    e.tracks[0].name = "Orange Ball".into();
+                    doc.session = tracker_engine::Session::load(e).map_err(msg)?;
+                }
+                Ok(doc)
+            }
+            "open_tracker" => {
+                #[derive(Deserialize)]
+                struct Import {
+                    name: String,
+                    zipped: bool,
+                }
+                let file: Import = decode(args)?;
+                filename = Some(file.name);
+                BUFFER.with(|data| Document::tracker_data(&data.borrow(), file.zipped))
             }
             "open_example" => {
                 Document::decode(include_bytes!("../../../research/ball-toss-input.json"))
@@ -108,9 +160,13 @@ impl Lab {
             }
         }
         .map_err(msg)?;
+        if command == "recover_project" {
+            doc.session.mark_unsaved();
+        }
         Ok(Self {
             doc,
             filename,
+            scan: None,
             linked: command == "open_video",
         })
     }
@@ -131,7 +187,10 @@ pub(super) fn dispatch(command: &str, args: &str) -> Result<String, String> {
     let id = req.session;
     LABS.with(|cell| {
         let mut labs = cell.borrow_mut();
-        if matches!(command, "open_video" | "open_project" | "open_example") {
+        if matches!(
+            command,
+            "open_video" | "open_project" | "open_example" | "recover_project" | "open_tracker"
+        ) {
             if labs.contains_key(&id) {
                 return Err("duplicate_session".into());
             }
@@ -145,12 +204,91 @@ pub(super) fn dispatch(command: &str, args: &str) -> Result<String, String> {
             return encode(opened);
         }
         let lab = labs.get_mut(&id).ok_or("session_closed")?;
+        if command == "scan_abort" {
+            lab.scan = None;
+            return encode(());
+        }
         let session = &lab.doc.session;
         let h = session.history();
         if command != "lab_state" && req.revision != Some(h.revision) {
             return Err("stale_revision".into());
         }
         match command {
+            "scan_begin" => {
+                if !lab.linked || lab.scan.is_some() {
+                    return Err("A linked video and an idle tracker are required.".into());
+                }
+                #[derive(Deserialize)]
+                struct Start {
+                    options: Option<Vec<TrackingOptions>>,
+                    camera: Option<CameraOptions>,
+                    frame: usize,
+                }
+                let start: Start = decode(args)?;
+                let scan = BUFFER.with(|pixels| {
+                    let image = pixels.borrow();
+                    match (start.options, start.camera) {
+                        (Some(opts), None)
+                            if opts.first().is_some_and(|o| o.start == start.frame) =>
+                        {
+                            TrackingPass::new(session, &opts, &image)
+                                .map(Scan::Track)
+                                .map_err(msg)
+                        }
+                        (None, Some(opts)) if opts.reference == start.frame => {
+                            CameraScan::new(&session.experiment().media, opts, &image)
+                                .map(Scan::Camera)
+                                .map_err(msg)
+                        }
+                        _ => Err("stale_frame".to_string()),
+                    }
+                })?;
+                let next = scan.next();
+                lab.scan = Some((h.revision, scan));
+                encode(next)
+            }
+            "scan_frame" => {
+                #[derive(Deserialize)]
+                struct Step {
+                    frame: usize,
+                }
+                let frame = decode::<Step>(args)?.frame;
+                let (rev, scan) = lab.scan.as_mut().ok_or("No active scan")?;
+                if *rev != h.revision {
+                    return Err("stale_revision".into());
+                }
+                BUFFER
+                    .with(|pixels| {
+                        let image = pixels.borrow();
+                        match scan {
+                            Scan::Track(pass) => pass.push(session, frame, &image),
+                            Scan::Camera(pass) => {
+                                pass.push(&session.experiment().media, frame, &image)
+                            }
+                        }
+                    })
+                    .map_err(msg)?;
+                encode(scan.next())
+            }
+            "scan_commit" => {
+                let (rev, scan) = lab.scan.take().ok_or("No active scan")?;
+                if rev != h.revision {
+                    return Err("stale_revision".into());
+                }
+                match scan {
+                    Scan::Track(pass) => {
+                        let runs = pass.commit(&mut lab.doc.session).map_err(msg)?;
+                        encode(json!({"state":lab.snapshot(id),"runs":runs}))
+                    }
+                    Scan::Camera(pass) => {
+                        lab.doc
+                            .session
+                            .set_camera_motion(pass.finish().map_err(msg)?)
+                            .map_err(msg)?;
+                        encode(lab.snapshot(id))
+                    }
+                }
+            }
             "lab_state" => encode(lab.snapshot(id)),
             "lab_query" => {
                 #[derive(Deserialize)]

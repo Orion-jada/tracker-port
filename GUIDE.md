@@ -31,12 +31,16 @@ The top bar switches between three workspaces: **Video Analysis** (⌘1), **Simu
 
 ## Chromebook preview
 
-[Open Tracker Port in Chrome](https://orion-jada.github.io/tracker-port/). Choose **Ball Toss Data** for a ready-made graph or **Open Video** for a local regular-speed clip. For a first video, try a short H.264 MP4. Use Calibrate to set the scale, then Mark to click the object in successive frames. Expand a graph to zoom in. Simulation and Compare also work in the browser.
+[Open Tracker Port in Chrome](https://orion-jada.github.io/tracker-port/). Choose **Ball Toss Tutorial** for a guided experiment, **Ball Toss Data** for a ready-made graph or **Open Video** for your own clip. For a first video, try a short H.264 MP4. Use Calibrate to set the scale, then Mark to click the object in successive frames. Expand a graph to zoom in. Simulation and Compare also work in the browser.
 
 - Videos and project data are processed locally. The browser reads the selected file to verify its fingerprint. Site files load from GitHub Pages. There is no account or upload step.
 - Save a JSON project before leaving. Keep the movie separately. Open the JSON to inspect data or choose **Relink** to select the matching video. Chrome must support the codec and WebCodecs for video work. School policies may restrict downloads or file access. Check Downloads if the browser cannot confirm a save.
 - MP4, MOV, M4V and WebM support depends on the device. The preview limits video to 100,000 frames and 4K dimensions and project input to 16 MiB. Start with a short 720p or 1080p clip on lower-powered devices.
-- Use the Mac app for auto-tracking, camera motion estimation, iPhone slow-motion detection, the guided video tutorial, recovery files and original Tracker archives. Browser projects retain timing corrections from saved Mac projects. Always check timing, ruler scale and marks before drawing conclusions.
+- **Auto-track** follows up to 16 objects. Mark a distinctive spot on each object at the same starting frame, select the objects and click **Track**. Stop cancels the whole pass. Undo removes a completed batch. Check any gaps or low-confidence marks against the video.
+- **Correct shake** estimates motion from the stationary background. Use it on the frame where you set the ruler. It adjusts the measurements and leaves the original video intact. Check that a stationary point stays still. Choose **Remove correction** to revert.
+- **iPhone timing** indicates an estimated speed change in a supported export. Click it to inspect the slow interval. Otherwise the app uses the movie timestamps. A manual frame rate applies to the whole clip, so use it only for uniformly slowed footage. If the export lacks timing metadata, check the original recording.
+- **Open Project** can also read compatible point-mass measurements from a single Tracker .trk or .trz tab. Use the Mac app for embedded movies. Save imports as JSON.
+- If the page reloads unexpectedly, choose **Restore** in the same tab and relink the original video. These temporary copies depend on tab storage. Save a JSON project before closing the tab or returning a shared Chromebook.
 
 ### Build and test the browser app
 
@@ -50,7 +54,7 @@ npm --prefix frontend run test:web
 npm --prefix frontend run preview:web
 ```
 
-The end-to-end test uses a locally installed Google Chrome with a temporary profile, synthetic video and a sandboxed file handle in place of the system save dialog. The static site is in `frontend/dist-web/`. Serve it over HTTPS or localhost, including `engine.wasm`, `notices.txt` and the assets folder. The published site uses the root of the separate `gh-pages` branch. Rebuild from a clean source commit to include its exact link in the notices.
+The end-to-end test uses a locally installed Google Chrome with a temporary profile, synthetic video and a sandboxed file handle in place of the system save dialog. The static site is in `frontend/dist-web/`. Serve it over HTTPS or localhost, including `engine.wasm`, `ball-toss-tutorial.mp4`, `notices.txt` and the assets folder. The published site uses the root of the separate `gh-pages` branch. Rebuild from a clean source commit to include its exact link in the notices.
 
 For Simulations alone, build `npm --prefix frontend run sim:preview-wasm` once, then use `npm --prefix frontend run dev`. The layout harnesses at `/dev/harness/panel.html` and `/dev/harness/graph.html` draw recorded engine output. See [SIMULATION_UI.md](SIMULATION_UI.md) for the frontend architecture, [SIMULATION_API.md](SIMULATION_API.md) for the engine contract and [BACKEND_REQUESTS.md](BACKEND_REQUESTS.md) for open engine requests.
 

@@ -32,6 +32,8 @@ function simPreviewEngine(): Plugin {
       },
     },
     async generateBundle() {
+      const tutorial = new URL("../assets/ball-toss-tutorial.mp4", import.meta.url);
+      this.emitFile({ type: "asset", fileName: "ball-toss-tutorial.mp4", source: await readFile(tutorial) });
       this.emitFile({ type: "asset", fileName: "engine.wasm", source: await readFile(wasmPath) });
     },
     configureServer(server) {

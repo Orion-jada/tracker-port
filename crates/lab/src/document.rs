@@ -106,10 +106,17 @@ impl Document {
         }
     }
     /// For decoders that keep the actual video handle outside Rust.
-    pub fn from_index(media: tracker_engine::Media, source: Source) -> Result<Self> {
+    pub fn from_index(
+        mut media: tracker_engine::Media,
+        source: Source,
+        iphone_clock: &[f64],
+    ) -> Result<Self> {
+        media.validate()?;
+        let timing = crate::timing::correct(&mut media, iphone_clock);
         source.validate()?;
         let mut doc = Self::from_session(Session::new(media)?);
         doc.source = Some(source);
+        doc.iphone_timing = timing;
         Ok(doc)
     }
 

@@ -32,7 +32,6 @@ impl IphoneTiming {
     }
 }
 
-#[cfg(any(target_os = "macos", test))]
 pub(crate) fn correct(media: &mut Media, clock: &[f64]) -> Option<IphoneTiming> {
     const EDGE: usize = 12;
     const SCALE: i32 = 120_000_000;

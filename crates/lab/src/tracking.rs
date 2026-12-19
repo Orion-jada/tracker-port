@@ -1,7 +1,8 @@
 //! Fixed-template tracking for high-contrast lab markers. No external models.
 //! Keep the original template so a weak match cannot train the next one.
-use crate::{Document, Error, Result};
+use crate::{Error, Result};
 use serde::{Deserialize, Serialize};
+use tracker_engine::Session;
 use tracker_engine::{CameraPose, Mark, Point};
 
 mod blur;
@@ -661,7 +662,8 @@ impl Marker {
 
 const MAX_MARKERS: usize = 16;
 
-impl Document {
+#[cfg(target_os = "macos")]
+impl crate::Document {
     /// Stop before a manual point or unresolved loss. Commit accepted marks
     /// in one edit. Cancellation or a decoder error leaves the track unchanged.
     pub fn track_forward(
@@ -679,13 +681,61 @@ impl Document {
         options: &[TrackingOptions],
         mut cancelled: impl FnMut() -> bool,
     ) -> Result<Vec<ObjectRun>> {
+        let abort = || {
+            options
+                .iter()
+                .map(|o| ObjectRun {
+                    track: o.track,
+                    run: Run {
+                        accepted: 0,
+                        stop: Stop::Cancelled,
+                        reacquired: vec![],
+                    },
+                })
+                .collect()
+        };
+
+        let start = options
+            .first()
+            .ok_or(Error::Invalid("select between 1 and 16 tracks"))?
+            .start;
+        if start >= self.session.experiment().media.timestamps.len() {
+            return Err(Error::Invalid("start frame outside video"));
+        }
+        let reader = self.reader.as_mut().ok_or(Error::Offline)?;
+        let mut pass = TrackingPass::new(&self.session, options, reader.frame(start)?.bgra)?;
+        while let Some(frame) = pass.next_frame() {
+            if cancelled() {
+                return Ok(abort());
+            }
+            pass.push(&self.session, frame, reader.frame(frame)?.bgra)?;
+        }
+        if cancelled() {
+            return Ok(abort());
+        }
+        pass.commit(&mut self.session)
+    }
+}
+
+/// Incremental matcher shared by native decoders and WebCodecs. Drop to cancel.
+/// Only commit writes observations to the experiment.
+pub struct TrackingPass {
+    markers: Vec<Marker>,
+    next: Option<usize>,
+    time: f64,
+    revision: u64,
+    size: (u32, u32),
+}
+impl TrackingPass {
+    pub fn new(session: &Session, options: &[TrackingOptions], image: &[u8]) -> Result<Self> {
         if options.is_empty() || options.len() > MAX_MARKERS {
             return Err(Error::Invalid("select between 1 and 16 tracks"));
         }
         let start = options[0].start;
-        let e = self.session.experiment();
+        let e = session.experiment();
+        crate::check_pixels(&e.media, image)?;
         let clip = e.clip;
-        let start_pose = self.session.camera_pose(start).ok_or(Error::Invalid(
+        let start_pose = session.camera_pose(start).ok_or(Error::Invalid(
             "choose a frame with a reliable camera transform",
         ))?;
         let full = (e.media.width as usize, e.media.height as usize);
@@ -709,20 +759,14 @@ impl Document {
             if options[..i].iter().any(|prev| prev.track == opt.track) {
                 return Err(Error::Invalid("select each track only once"));
             }
-            let track = self.session.track(opt.track)?;
+            let track = session.track(opt.track)?;
             let last = track
                 .pixel(start)
                 .ok_or(Error::Invalid("mark the starting frame first"))?;
-            let velocity = initial_velocity(
-                &self.session,
-                opt.track,
-                start,
-                start_pose.to_reference(last),
-            )?;
+            let velocity =
+                initial_velocity(session, opt.track, start, start_pose.to_reference(last))?;
             initial.push((opt, last, velocity));
         }
-        let reader = self.reader.as_mut().ok_or(Error::Offline)?;
-        let image = reader.frame(start)?.bgra;
         let mut markers = initial
             .into_iter()
             .map(|(opt, p, v)| Marker::new(opt, image, full, p, v))
@@ -730,90 +774,97 @@ impl Document {
         for marker in &mut markers {
             marker.last = start_pose.to_reference(marker.last);
         }
-        let abort = || {
-            options
+
+        Ok(Self {
+            markers,
+            next: clip.next(start),
+            time: session.time_at(start)?,
+            revision: session.history().revision,
+            size: (e.media.width, e.media.height),
+        })
+    }
+    pub fn next_frame(&self) -> Option<usize> {
+        self.next
+    }
+    pub fn push(&mut self, session: &Session, frame: usize, image: &[u8]) -> Result<()> {
+        let e = session.experiment();
+        if self.next != Some(frame)
+            || session.history().revision != self.revision
+            || self.size != (e.media.width, e.media.height)
+        {
+            return Err(Error::Invalid("stale tracking frame"));
+        }
+        crate::check_pixels(&e.media, image)?;
+        let markers = &mut self.markers;
+        let count = markers.len();
+        let next_time = session.time_at(frame)?;
+        let dt = next_time - self.time;
+        let pose = session.camera_pose(frame);
+        let mut positions = [None; MAX_MARKERS];
+        for (i, m) in markers.iter_mut().enumerate() {
+            positions[i] = session.track(m.opt.track)?.pixel(frame);
+            if m.stop.is_some() {
+                continue;
+            }
+            if frame > m.opt.end {
+                m.finish(Stop::Complete);
+            } else if positions[i].is_some() {
+                m.finish(Stop::Existing { frame });
+            }
+        }
+        if markers.iter().all(|m| m.stop.is_some()) {
+            self.next = None;
+            return Ok(());
+        }
+        let mut scores = [0.; MAX_MARKERS];
+        for (i, m) in markers.iter_mut().enumerate() {
+            if m.stop.is_none()
+                && let Some((pixel, score)) = m.locate(image, dt, frame, pose)
+            {
+                positions[i] = Some(pixel);
+                scores[i] = score;
+            }
+        }
+        // Evaluate all candidates before committing any. Two searches
+        // converging on one pixel must never silently duplicate a cart.
+        for (i, m) in markers.iter_mut().enumerate() {
+            if m.stop.is_some() {
+                continue;
+            }
+            let Some(pixel) = positions[i] else { continue };
+            if positions[..count].iter().enumerate().any(|(j, other)| {
+                i != j && other.is_some_and(|p| (p.x - pixel.x).hypot(p.y - pixel.y) <= 1.)
+            }) {
+                m.stop = Some(Stop::Conflict { frame });
+                continue;
+            }
+            m.accept(
+                Mark { frame, pixel },
+                scores[i],
+                dt,
+                pose.expect("matched a registered frame"),
+            );
+        }
+
+        self.time = next_time;
+        self.next = e.clip.next(frame).filter(|next| {
+            markers
                 .iter()
-                .map(|o| ObjectRun {
-                    track: o.track,
-                    run: Run {
-                        accepted: 0,
-                        stop: Stop::Cancelled,
-                        reacquired: vec![],
-                    },
-                })
-                .collect()
-        };
-        let mut current = start;
-        let mut time = self.session.time_at(start)?;
-        while let Some(frame) = clip.next(current) {
-            if cancelled() {
-                return Ok(abort());
-            }
-            let next_time = self.session.time_at(frame)?;
-            let dt = next_time - time;
-            let pose = self.session.camera_pose(frame);
-            let mut positions = [None; MAX_MARKERS];
-            for (i, m) in markers.iter_mut().enumerate() {
-                positions[i] = self.session.track(m.opt.track)?.pixel(frame);
-                if m.stop.is_some() {
-                    continue;
-                }
-                if frame > m.opt.end {
-                    m.finish(Stop::Complete);
-                } else if positions[i].is_some() {
-                    m.finish(Stop::Existing { frame });
-                }
-            }
-            if markers.iter().all(|m| m.stop.is_some()) {
-                break;
-            }
-            // The decoder and cache see this frame once, regardless of track count.
-            let image = reader.frame(frame)?.bgra;
-            let mut scores = [0.; MAX_MARKERS];
-            for (i, m) in markers.iter_mut().enumerate() {
-                if m.stop.is_none()
-                    && let Some((pixel, score)) = m.locate(image, dt, frame, pose)
-                {
-                    positions[i] = Some(pixel);
-                    scores[i] = score;
-                }
-            }
-            // Evaluate all candidates before committing any. Two searches
-            // converging on one pixel must never silently duplicate a cart.
-            for (i, m) in markers.iter_mut().enumerate() {
-                if m.stop.is_some() {
-                    continue;
-                }
-                let Some(pixel) = positions[i] else { continue };
-                if positions[..options.len()]
-                    .iter()
-                    .enumerate()
-                    .any(|(j, other)| {
-                        i != j && other.is_some_and(|p| (p.x - pixel.x).hypot(p.y - pixel.y) <= 1.)
-                    })
-                {
-                    m.stop = Some(Stop::Conflict { frame });
-                    continue;
-                }
-                m.accept(
-                    Mark { frame, pixel },
-                    scores[i],
-                    dt,
-                    pose.expect("matched a registered frame"),
-                );
-            }
-            current = frame;
-            time = next_time;
+                .any(|m| m.stop.is_none() && *next <= m.opt.end)
+        });
+        Ok(())
+    }
+    pub fn commit(self, session: &mut Session) -> Result<Vec<ObjectRun>> {
+        if self.next.is_some() || session.history().revision != self.revision {
+            return Err(Error::Invalid("incomplete or stale tracking pass"));
         }
-        if cancelled() {
-            return Ok(abort());
-        }
+        let mut markers = self.markers;
         for m in &mut markers {
             if m.stop.is_none() {
                 m.finish(Stop::Complete);
             }
         }
-        self.session
+        session
             .place_automatic_batch(markers.iter().map(|m| (m.opt.track, m.accepted.as_slice())))?;
         Ok(markers
             .into_iter()
@@ -842,6 +893,47 @@ mod tests {
             }
         }
         image
+    }
+
+    #[test]
+    fn streamed_marks_are_atomic_and_reject_wrong_frames() {
+        use tracker_engine::{Edit, Media, Timestamp};
+        let mut session = Session::new(Media {
+            width: 80,
+            height: 40,
+            timestamps: (0..3).map(|ticks| Timestamp { ticks, scale: 30 }).collect(),
+        })
+        .unwrap();
+        session
+            .place_many(
+                1,
+                &[Mark {
+                    frame: 0,
+                    pixel: Point { x: 20., y: 20. },
+                }],
+            )
+            .unwrap();
+        let opts = [TrackingOptions {
+            track: 1,
+            start: 0,
+            end: 2,
+            radius: 6,
+            search: 8,
+            minimum: 0.6,
+            max_gap: 5,
+        }];
+        let mut pass = TrackingPass::new(&session, &opts, &dots(&[20])).unwrap();
+        assert!(pass.push(&session, 2, &dots(&[24])).is_err());
+        assert!(pass.push(&session, 1, &[0; 4]).is_err());
+        pass.push(&session, 1, &dots(&[22])).unwrap();
+        assert!(pass.commit(&mut session).is_err());
+        assert_eq!(session.track(1).unwrap().marks.len(), 1);
+        let mut pass = TrackingPass::new(&session, &opts, &dots(&[20])).unwrap();
+        pass.push(&session, 1, &dots(&[22])).unwrap();
+        pass.push(&session, 2, &dots(&[24])).unwrap();
+        assert_eq!(pass.commit(&mut session).unwrap()[0].run.accepted, 2);
+        session.edit(Edit::Undo).unwrap();
+        assert_eq!(session.track(1).unwrap().marks.len(), 1);
     }
 
     #[test]

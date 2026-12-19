@@ -1,20 +1,16 @@
 //! Experiment documents and local media.
-#[cfg(target_os = "macos")]
 mod camera;
 mod document;
 mod query;
-#[cfg(target_os = "macos")]
-pub use camera::{CameraOptions, CameraRegion};
+pub use camera::{CameraOptions, CameraRegion, CameraScan};
 pub use query::{Data, Query};
 mod graph;
 mod timing;
 pub use graph::{GraphImage, ImageFormat};
 pub use timing::IphoneTiming;
 mod tracker;
-#[cfg(target_os = "macos")]
 mod tracking;
-#[cfg(target_os = "macos")]
-pub use tracking::{ObjectRun, Reacquisition, Run, Stop, TrackingOptions};
+pub use tracking::{ObjectRun, Reacquisition, Run, Stop, TrackingOptions, TrackingPass};
 #[cfg(target_os = "macos")]
 mod video;
 pub use document::{Document, Source, atomic_write};
@@ -48,3 +44,13 @@ pub enum Error {
     Video(#[from] tracker_video_macos::Error),
 }
 pub type Result<T> = std::result::Result<T, Error>;
+
+fn check_pixels(media: &tracker_engine::Media, pixels: &[u8]) -> Result<()> {
+    let bytes = (media.width as usize)
+        .checked_mul(media.height as usize)
+        .and_then(|n| n.checked_mul(4));
+    if bytes != Some(pixels.len()) {
+        return Err(Error::Invalid("incorrect decoded frame size"));
+    }
+    Ok(())
+}

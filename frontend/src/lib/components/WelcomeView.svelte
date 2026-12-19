@@ -76,7 +76,7 @@
       {#if web}
         <div class="host-notice">
           <span class="status">Chromebook preview</span>
-          <p>Videos stay on this device. Mark frames manually and save before closing. Use regular-speed clips here. The Mac app handles iPhone slow motion and auto-tracking.</p>
+          <p>Videos stay on this device. Try a short MP4 first. Check Clip &amp; timing before analyzing slow motion.</p>
         </div>
       {:else if !workspace.isDesktop}
         <div class="host-notice">
@@ -112,7 +112,7 @@
           <span class="action-icon"><Icons name="folder" size={16} /></span>
           <span class="action-text">
             <span class="action-title">Open Project…</span>
-            <span class="action-sub">{web ? "Tracker Port JSON with saved measurements" : "JSON experiment or Tracker .trk / .trz archive"}</span>
+            <span class="action-sub">{web ? "JSON or Tracker .trk / .trz measurements" : "JSON experiment or Tracker .trk / .trz archive"}</span>
           </span>
           <kbd>{web ? "Ctrl+Shift+" : "⇧⌘"}O</kbd>
         </button>
@@ -123,14 +123,23 @@
           type="button"
           class="action"
           disabled={workspace.opening}
-          onclick={() => void workspace.open(web ? "example" : "tutorial")}
+          onclick={() => void workspace.open("tutorial")}
         >
           <span class="action-icon"><Icons name="spark" size={16} /></span>
           <span class="action-text">
-            <span class="action-title">{web ? "Ball Toss Data" : "Ball Toss Tutorial"}</span>
-            <span class="action-sub">{web ? "Inspect a measured trajectory and compare it to a model" : "Interactive 18-chapter tour of every tool — with lab video"}</span>
+            <span class="action-title">Ball Toss Tutorial</span>
+            <span class="action-sub">Learn the tools with a guided video experiment</span>
           </span>
         </button>
+        {#if web}
+          <button type="button" class="action" disabled={workspace.opening} onclick={() => void workspace.open("example")}>
+            <span class="action-icon"><Icons name="folder" size={16} /></span>
+            <span class="action-text">
+              <span class="action-title">Ball Toss Data</span>
+              <span class="action-sub">Explore a finished graph without a video</span>
+            </span>
+          </button>
+        {/if}
       </div>
 
       {#if web}
@@ -266,7 +275,7 @@
     flex: 1;
     min-height: 0;
     display: flex;
-    align-items: center;
+    align-items: safe center;
     justify-content: center;
     padding: 32px 48px 72px;
     background: var(--bg-chrome);

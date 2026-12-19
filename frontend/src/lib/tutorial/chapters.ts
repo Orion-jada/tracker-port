@@ -417,7 +417,7 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
     ],
     notes: [
       {
-        label: "Frame-exact AVFoundation decoding",
+        label: "Frame-by-frame decoding",
         text: "Scrubbing requests fast proxy previews; pausing settles onto an exact full-resolution frame. Stale or pending frames can never accept a mark.",
       },
       {
@@ -466,7 +466,7 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
       },
       {
         label: "Slow-motion capture-rate override",
-        text: "A 240 fps phone clip retimed to 30 fps looks 8× slower and makes measured acceleration 64× too small. Enable the capture-rate override (60 / 120 / 240 fps) to restore real physical time.",
+        text: "A 240 fps phone clip retimed to 30 fps looks 8× slower and makes measured acceleration 64× too small. Check for an estimated iPhone correction first. Only override the frame rate for a uniformly slowed clip.",
       },
       {
         label: "Non-destructive clip edits",
@@ -1024,7 +1024,7 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
     section: "Export & Mastery",
     title: "Save, Export, Import & Recovery",
     summary:
-      "Share lab reports cleanly with native 2× PNG & vector SVG graphs, full-precision CSV tables, versioned JSON projects with BLAKE3 video relinking, classic Tracker .trk/.trz import, and crash recovery.",
+      "Share lab reports cleanly with native 2× PNG & vector SVG graphs, full-precision CSV tables, versioned JSON projects with BLAKE3 video relinking, classic Tracker .trk/.trz import, and recovery copies.",
     targets: ["save-export", "graph-export"],
     tasks: [
       {
@@ -1040,15 +1040,15 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
       },
       {
         label: "Version 2 JSON & offline analysis",
-        text: "Save (⌘S) writes a compact JSON storing observations, ruler endpoints, and a BLAKE3 source fingerprint. Keep the video beside the JSON for automatic relinking — numerical analysis works offline even without the movie.",
+        text: "Save (⌘S) writes a compact JSON storing observations, ruler endpoints, and a BLAKE3 source fingerprint. Keep the original video. On Chrome, select Relink after reopening the project. You can inspect the measurements without the movie.",
       },
       {
         label: "Classic Tracker .trk & .trz import",
-        text: "Open Project… (⇧⌘O) reads original Tracker XML (.trk) and ZIP archives (.trz with embedded MP4/MOV/M4V) safely read-only while preserving your original files untouched.",
+        text: "Open Project reads compatible .trk and .trz measurements. Use the Mac app to open an embedded movie. Save a new JSON file to keep your changes.",
       },
       {
         label: "Background recovery & CLI",
-        text: "Dirty edits checkpoint automatically to Application Support so unexpected quits can be restored on startup. Power users can also script batch tracking, fitting, and CSV export via tracker-cli.",
+        text: "On Chrome, refresh the same tab to restore recent edits if tab storage is available. Save before closing the tab. The Mac app keeps recovery copies in Application Support.",
       },
     ],
     demoLabel: "Prepare final y(t) lab report view",

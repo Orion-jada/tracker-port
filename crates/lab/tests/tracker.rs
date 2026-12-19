@@ -59,6 +59,9 @@ fn read_only_import_preserves_sparse_frames_and_physical_units() {
     );
     for path in [&trk, &trz] {
         let before = fs::read(path).unwrap();
+        let offline = Document::tracker_data(&before, path == &trz).unwrap();
+        assert_eq!(offline.session.track(2).unwrap().mass_kg, Some(0.25));
+        assert!(!offline.linked());
         let mut doc = Document::open(path).unwrap();
         assert!(!doc.linked() && doc.path().is_none() && doc.session.history().dirty);
         assert_eq!(doc.session.track(1).unwrap().name, "Red & white");

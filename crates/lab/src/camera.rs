@@ -1,6 +1,6 @@
 //! Fit translation, roll and small changes in magnification using fixed background patches. The
 //! previous pose guides the search only. Errors never accumulate frame to frame.
-use crate::{Document, Error, Result, tracking::Template};
+use crate::{Error, Result, tracking::Template};
 use serde::Deserialize;
 use tracker_engine::{CameraMotion, CameraPose, Point};
 
@@ -240,7 +240,8 @@ fn consensus(
         .then_some(pose)
 }
 
-impl Document {
+#[cfg(target_os = "macos")]
+impl crate::Document {
     /// A successful scan is one undoable edit. Cancelling discards all work.
     pub fn stabilize(
         &mut self,
@@ -248,62 +249,102 @@ impl Document {
         mut cancelled: impl FnMut() -> bool,
     ) -> Result<bool> {
         let media = &self.session.experiment().media;
-        let n = media.timestamps.len();
-        if opts.reference >= n || n < 2 {
+        let reader = self.reader.as_mut().ok_or(Error::Offline)?;
+        if opts.reference >= media.timestamps.len() {
             return Err(Error::Invalid("choose a reference frame in a video"));
         }
-        let reader = self.reader.as_mut().ok_or(Error::Offline)?;
-        let bg = Background::new(
-            reader.frame(opts.reference)?.bgra,
-            media.width,
-            media.height,
-            opts.region,
-        )?;
-        let mut poses = Vec::with_capacity(n);
-        let mut previous = CameraPose::default();
-        let mut missed = 0;
-        for frame in 0..n {
+        let mut scan = CameraScan::new(media, opts, reader.frame(opts.reference)?.bgra)?;
+        while let Some(frame) = scan.next_frame() {
             if cancelled() {
                 return Ok(false);
             }
-            let pose = if frame == opts.reference {
-                Some(CameraPose::default())
-            } else {
-                let image = reader.frame(frame)?.bgra;
-                bg.locate(image, previous, 12).or_else(|| {
-                    // A wider retry handles isolated jumps. Avoid repeated
-                    // expensive scans during a long obstruction or cut.
-                    if missed % 6 == 0 {
-                        bg.locate(image, previous, if frame == 0 { 96 } else { 48 })
-                    } else {
-                        None
-                    }
-                })
-            };
-            if let Some(p) = pose {
-                previous = p;
-                missed = 0;
-            } else {
-                missed += 1;
-            }
-            poses.push(pose);
+            scan.push(media, frame, reader.frame(frame)?.bgra)?;
         }
         if cancelled() {
             return Ok(false);
         }
+        self.session.set_camera_motion(scan.finish()?)?;
+        Ok(true)
+    }
+}
+
+pub struct CameraScan {
+    bg: Background,
+    reference: usize,
+    size: (u32, u32),
+    n: usize,
+    previous: CameraPose,
+    missed: usize,
+    poses: Vec<Option<CameraPose>>,
+}
+impl CameraScan {
+    pub fn new(media: &tracker_engine::Media, opts: CameraOptions, image: &[u8]) -> Result<Self> {
+        let n = media.timestamps.len();
+        if opts.reference >= n || n < 2 {
+            return Err(Error::Invalid("choose a reference frame in a video"));
+        }
+        crate::check_pixels(media, image)?;
+        Ok(Self {
+            bg: Background::new(image, media.width, media.height, opts.region)?,
+            reference: opts.reference,
+            size: (media.width, media.height),
+            n,
+            previous: CameraPose::default(),
+            missed: 0,
+            poses: Vec::with_capacity(n),
+        })
+    }
+    pub fn next_frame(&self) -> Option<usize> {
+        (self.poses.len() < self.n).then_some(self.poses.len())
+    }
+    pub fn push(
+        &mut self,
+        media: &tracker_engine::Media,
+        frame: usize,
+        image: &[u8],
+    ) -> Result<()> {
+        if self.next_frame() != Some(frame) || self.size != (media.width, media.height) {
+            return Err(Error::Invalid("unexpected camera frame"));
+        }
+        crate::check_pixels(media, image)?;
+        let pose = if frame == self.reference {
+            Some(CameraPose::default())
+        } else {
+            self.bg.locate(image, self.previous, 12).or_else(|| {
+                if self.missed.is_multiple_of(6) {
+                    self.bg
+                        .locate(image, self.previous, if frame == 0 { 96 } else { 48 })
+                } else {
+                    None
+                }
+            })
+        };
+        if let Some(p) = pose {
+            self.previous = p;
+            self.missed = 0;
+        } else {
+            self.missed += 1;
+        }
+        self.poses.push(pose);
+        Ok(())
+    }
+    pub fn finish(self) -> Result<CameraMotion> {
+        if self.next_frame().is_some() {
+            return Err(Error::Invalid("incomplete camera scan"));
+        }
+        let poses = self.poses;
+        let n = self.n;
         if poses.iter().flatten().count() < n - n / 10 {
             return Err(Error::Invalid(
                 "fewer than 90% of frames matched the background. Choose a textured stationary area near the experiment",
             ));
         }
-        self.session.set_camera_motion(CameraMotion {
-            reference: opts.reference,
+        Ok(CameraMotion {
+            reference: self.reference,
             poses,
-        })?;
-        Ok(true)
+        })
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;

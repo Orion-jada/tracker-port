@@ -1140,6 +1140,14 @@
 
       <!-- Overlays -->
       <div class="hud-right">
+        {#if doc.snapshot.linked && prefs.tool !== "track" && !doc.trackingActive}
+          <button type="button" class="btn-ghost sm act" aria-pressed={!!doc.snapshot.camera_motion}
+            disabled={!doc.stabilizing && !doc.canCalibrateOnFrame}
+            title="Correct measurements using stationary background details. Use the frame where you calibrated the ruler."
+            onclick={() => doc.stabilizing ? void doc.requestFrame(doc.currentFrame, "full") : void doc.toggleStabilization()}>
+            {doc.stabilizing ? "Cancel scan" : doc.snapshot.camera_motion ? "Remove correction" : "Correct shake"}
+          </button>
+        {/if}
         <div class="view-menu-anchor" bind:this={viewWrapEl}>
           <button
             type="button"

@@ -1,5 +1,6 @@
 import type { Args, HostAdapter, LabInvoke, Opened, Snapshot } from "../adapter/types";
 import { call, download } from "./engine";
+import { TabRecovery } from "./recovery";
 import { Movie } from "./movie";
 
 function pick(accept: string): Promise<File | null> {
@@ -18,8 +19,15 @@ async function chooseVideo() {
   return file ? Movie.open(file) : null;
 }
 
+async function tutorialMovie() {
+  const res = await fetch(new URL("ball-toss-tutorial.mp4", document.baseURI));
+  if (!res.ok) throw "Could not open the tutorial video.";
+  return Movie.open(new File([await res.blob()], "ball-toss-tutorial.mp4", { type: "video/mp4" }));
+}
+
 export function createBrowserAdapter(): HostAdapter {
   let lastSession = 0;
+  const recovery = new TabRecovery();
   const movies = new Map<number, Movie>();
   const snapshots = new Map<number, Snapshot>();
   function remember(state: Snapshot) {
@@ -30,21 +38,26 @@ export function createBrowserAdapter(): HostAdapter {
   async function open({kind}: Args["lab_open"]) {
     const session = ++lastSession;
     let opened: Opened;
-    if (kind === "video") {
-      const movie = await chooseVideo();
+    if (kind === "video" || kind === "tutorial") {
+      const movie = kind === "tutorial" ? await tutorialMovie() : await chooseVideo();
       if (!movie) return null;
       try {
-        opened = await call<Opened>("open_video", { session, media: movie.media, source: movie.source });
+        opened = await call<Opened>("open_video", { session, media: movie.media, source: movie.source, clock: movie.clock, tutorial: kind === "tutorial" });
         movies.set(session, movie);
       } catch (err) {
         movie.close();
         throw err;
       }
     } else if (kind === "project") {
-      const file = await pick(".json");
+      const file = await pick(".json,.trk,.trz");
       if (!file) return null;
       if (file.size > 16 * 1024 * 1024) throw "Use the Mac app for projects over 16 MiB.";
-      opened = await call<Opened>("open_project", { session, name: file.name, text: await file.text() });
+      if (/\.tr[kz]$/i.test(file.name)) {
+        const name = file.name.replace(/\.tr[kz]$/i, ".json");
+        opened = await call<Opened>("open_tracker", { session, name, zipped: /\.trz$/i.test(file.name) }, undefined, await file.arrayBuffer());
+      } else {
+        opened = await call<Opened>("open_project", { session, name: file.name, text: await file.text() });
+      }
     } else {
       opened = await call<Opened>("open_example", { session });
     }
@@ -84,7 +97,7 @@ export function createBrowserAdapter(): HostAdapter {
       const writer = await file.createWritable();
       await writer.write(text);
       await writer.close();
-      return remember(await call<Snapshot>("project_saved", { ...args, name: file.name }));
+      return recovery.checkpoint(remember(await call<Snapshot>("project_saved", { ...args, name: file.name })));
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return null;
       throw e;
@@ -102,6 +115,23 @@ export function createBrowserAdapter(): HostAdapter {
         if (!movie) throw "Relink the original video first.";
         return movie.frame(req);
       }
+      case "lab_track":
+      case "lab_track_many":
+      case "lab_stabilize": {
+        const req = args as Args["lab_track"] | Args["lab_track_many"] | Args["lab_stabilize"];
+        const movie = movies.get(req.session);
+        if (!movie) throw "Relink the original video first.";
+        const result = await movie.scan(command === "lab_track"
+          ? { ...req, options: [(req as Args["lab_track"]).options] }
+          : req as Args["lab_track_many"] | Args["lab_stabilize"]);
+        if (!("runs" in result)) return recovery.checkpoint(remember(result));
+        const state = await recovery.checkpoint(remember(result.state));
+        if (command === "lab_track") {
+          const { track: _track, ...run } = result.runs[0]!;
+          return { state, run };
+        }
+        return result;
+      }
       case "lab_edit": {
         const {session, edit, display} = args as Args["lab_edit"];
         if (edit.type === "place" || edit.type === "calibrate") {
@@ -109,7 +139,7 @@ export function createBrowserAdapter(): HostAdapter {
           if (!movie) throw "Relink the original video first.";
           movie.confirm(display, edit.type === "place" ? edit.frame : snapshots.get(session)?.camera_motion?.reference);
         }
-        return remember(await call<Snapshot>(command, args));
+        return recovery.checkpoint(remember(await call<Snapshot>(command, args)));
       }
       case "lab_state": return remember(await call<Snapshot>(command, args));
       case "lab_close": {
@@ -118,13 +148,22 @@ export function createBrowserAdapter(): HostAdapter {
         movies.get(session)?.close();
         movies.delete(session);
         snapshots.delete(session);
+        recovery.clear(session);
         return null;
       }
       case "lab_query": return call(command, args);
       case "lab_export":
         download("Measurements.csv", await call<string>(command, args), "text/csv");
         return true;
-      case "lab_recovery_list": return [];
+      case "lab_recovery_list": return recovery.list();
+      case "lab_recover": {
+        const opened = await recovery.restore((args as Args["lab_recover"]).id, ++lastSession);
+        remember(opened.state);
+        return opened;
+      }
+      case "lab_discard_recovery":
+        recovery.discard((args as Args["lab_discard_recovery"]).id);
+        return null;
       default: throw "This feature currently requires the Mac app.";
     }
   }) as LabInvoke;

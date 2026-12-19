@@ -202,12 +202,19 @@
             class="menu-item"
             onclick={() => {
               closeMenus();
-              void workspace.open(web ? "example" : "tutorial");
+              void workspace.open("tutorial");
             }}
           >
             <Icons name="spark" size={14} />
-            <span>{web ? "Ball Toss Data" : "Ball Toss Tutorial"}</span>
+            <span>Ball Toss Tutorial</span>
           </button>
+          {#if web}
+            <button type="button" role="menuitem" class="menu-item"
+              onclick={() => { closeMenus(); void workspace.open("example"); }}>
+              <Icons name="folder" size={14} />
+              <span>Ball Toss Data</span>
+            </button>
+          {/if}
         </div>
       {/if}
     </div>
@@ -228,7 +235,7 @@
   {:else if activeDoc && mode.current === "video"}
     <div class="tool-bar" role="toolbar" aria-label="Tools" use:toolbarFocus>
       <div class="seg tools" role="group" aria-label="Canvas tool">
-        {#each TOOLS.filter(t => !web || t.id !== "track") as t (t.id)}
+        {#each TOOLS as t (t.id)}
           <button
             type="button"
             class="seg-item tool"

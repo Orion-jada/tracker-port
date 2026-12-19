@@ -175,6 +175,7 @@
   const clipLabel = $derived.by(() => {
     const c = doc.snapshot.clip;
     if (c.capture_fps !== null) return `${c.capture_fps} fps`;
+    if (doc.iphoneTiming) return "iPhone timing";
     if (c.stride > 1) return `Every ${ordinal(c.stride)} frame`;
     return "Clip & timing";
   });

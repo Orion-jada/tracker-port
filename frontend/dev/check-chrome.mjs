@@ -77,7 +77,9 @@ try {
   let rows = "";
   for await (const chunk of csv) rows += chunk;
   assert.equal(rows.trim().split("\n").length, 61);
-  assert.match(rows, /\n1,0\.033333,[0-9]/);
+  const second = rows.split("\n")[2].split(",");
+  assert.equal(Number(second[1]), 1 / 30);
+  assert.ok(second[2] && Number.isFinite(Number(second[2])));
 
   await page.keyboard.press("Control+s");
   await page.getByText(/Saved test.json/).first().waitFor();
@@ -96,6 +98,29 @@ try {
   await page.getByText("Source video relinked.").first().waitFor();
   await page.locator("canvas.stage-canvas[aria-busy=false]").waitFor();
   assert.equal(await page.getByText(/Couldn't load this frame/).count(), 0);
+  await button(/Correct shake/).click();
+  await button(/Remove correction/).waitFor();
+  await page.reload();
+  await button(/^Restore$/).click();
+  await page.getByText("Video offline").first().waitFor();
+  await pick(/Relink/, clip);
+  await button(/Remove correction/).waitFor();
+  await page.reload();
+  await button(/Ball Toss Tutorial/).click();
+  await page.locator(".guide-rail").waitFor();
+  await page.locator('[data-tutorial-target="tool-track"]').waitFor();
+  for (let i = 1; i <= 18; i++) {
+    const title = await page.locator(".chapter-title").innerText();
+    const demo = page.locator(".guide-rail .demo-btn");
+    await demo.click();
+    await page.locator(".guide-rail .demo-btn:enabled").waitFor();
+    const failure = await page.locator(".toast.error").allTextContents();
+    assert.deepEqual(failure, [], title + " " + failure);
+    if (i === 9) await page.locator(".hero-num").filter({ hasText: "9.81" }).first().waitFor();
+    if (i === 12) await page.locator(".hero-num").filter({ hasText: "1.25" }).first().waitFor();
+    console.log("Tutorial", i, title);
+    if (i < 18) await page.locator(".rail-foot button").filter({ hasText: "Next" }).click();
+  }
   assert.deepEqual(errors, []);
   console.log("Chrome passed graph zoom, Compare, Simulation, local video, calibration, four marks, CSV, save and relink.");
 } finally {

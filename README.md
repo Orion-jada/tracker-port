@@ -8,7 +8,7 @@ Turn a video into graphs of position, velocity, and acceleration. Test how close
 
 On a Mac, unzip the download, drag **Tracker Port.app** into Applications, and open **Ball Toss Tutorial**. Apple hasn’t notarized this beta. If macOS blocks it, see the [first-launch guide](START_HERE.txt).
 
-On a Chromebook, open the link in Chrome and choose **Ball Toss Data** to explore a finished experiment. No installation or account needed.
+On a Chromebook, open the link in Chrome. Choose **Ball Toss Tutorial** for a guided lab or **Ball Toss Data** for a finished graph. No installation or account needed.
 
 **Why try it instead of Tracker?** The Mac app runs natively on Apple Silicon without Java. You can follow several objects in one pass and see how much smoothing changes your acceleration graph.
 
@@ -18,11 +18,11 @@ In [four cart videos](research/HEAD_TO_HEAD.md), the median difference between t
 
 1. Film a moving object with a ruler beside it. Choose **Open Video**. A short, regular-speed MP4 works well.
 2. Choose **Calibrate**, drag the on-screen ruler’s ends to a known distance, enter its length in meters, and click **Apply**.
-3. Choose **Mark** and click the same spot on the object in each frame. Turn on **Auto-advance** to step forward after each click.
+3. Choose **Mark** and click the same spot on the object in each frame. Or choose **Auto-track**, click the object once, and press **Track**. Check the marks before using them.
 4. Choose **y(t)** for height or **vy(t)** for vertical velocity. Double-click the graph to zoom in. Turn on **±1σ** to see estimated uncertainty.
 5. Click **Save** and keep the original video with the project. Choose **Export → Export CSV** for a spreadsheet.
 
-Videos stay on your device. Automatic tracking and iPhone slow-motion detection require the Mac app.
+Videos stay on your device. For slow motion, check the timing settings before trusting the results. Both versions can detect some iPhone speed changes automatically.
 
 ## For developers
 

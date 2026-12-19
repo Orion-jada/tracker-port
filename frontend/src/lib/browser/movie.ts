@@ -1,5 +1,6 @@
 import { BlobSource, EncodedPacketSink, Input, MP4, QTFF, VideoSampleSink, WEBM } from "mediabunny";
-import type { Args, Media, Source } from "../adapter/types";
+import { quickTime } from "./quicktime";
+import type { Args, Media, Source, Version, TrackedBatch, Snapshot } from "../adapter/types";
 import { call } from "./engine";
 
 const SCALE = 1_000_000;
@@ -15,6 +16,7 @@ export class Movie {
     private input: Input,
     private sink: VideoSampleSink,
     readonly media: Media,
+    readonly clock: number[],
     readonly source: Source
   ) {}
 
@@ -31,11 +33,16 @@ export class Movie {
       if (width > 4096 || height > 4096 || width * height > 4096 * 2160) {
         throw "Use a smaller movie on this device (up to 4K).";
       }
+      const timing = await quickTime(file);
+      const resolution = await track.getTimeResolution();
+      const scale = Number.isInteger(resolution) && resolution > 0 && resolution < 2 ** 31 ? resolution : SCALE;
       const packets = new EncodedPacketSink(track);
       const timestamps: Media["timestamps"] = [];
       for await (const packet of packets.packets(undefined, undefined, { metadataOnly: true })) {
+        // A simple edit list trims decoder preroll and samples beyond the visible segment.
+        if (Number.isFinite(timing.duration) && (packet.timestamp < -1e-9 || packet.timestamp >= timing.duration - 1e-9)) continue;
         if (timestamps.length >= MAX_FRAMES) throw "Use a shorter clip (up to 100,000 frames).";
-        timestamps.push({ ticks: Math.round(packet.timestamp * SCALE), scale: SCALE });
+        timestamps.push({ ticks: Math.round(packet.timestamp * scale), scale });
       }
       // Packets can be stored in decode order. Never infer a constant frame rate.
       timestamps.sort((a, b) => a.ticks - b.ticks);
@@ -44,7 +51,7 @@ export class Movie {
         throw "Cannot identify each frame from this video's timestamps.";
       }
       const blake3 = await call<string>("fingerprint", {}, file);
-      return new Movie(input, new VideoSampleSink(track), { width, height, timestamps },
+      return new Movie(input, new VideoSampleSink(track), { width, height, timestamps }, timing.clock,
         { name: file.name, bytes: file.size, blake3 });
     } catch (error) {
       input.dispose();
@@ -67,10 +74,10 @@ export class Movie {
     if (!t) throw "Frame outside this video.";
     const next = this.media.timestamps[request.frame + 1];
     // Seek just inside the frame, then check what actually came back from WebCodecs.
-    const sample = await this.sink.getSample((t.ticks + Math.min(100, next ? (next.ticks - t.ticks) / 2 : 100)) / SCALE);
+    const sample = await this.sink.getSample(t.ticks / t.scale + Math.min(0.0001, next ? (next.ticks - t.ticks) / (2 * t.scale) : 0.0001));
     try {
       if (request.request !== this.latest) throw "superseded";
-      if (!sample || Math.abs(sample.timestamp * SCALE - t.ticks) > 1) {
+      if (!sample || Math.abs(sample.timestamp - t.ticks / t.scale) > 1.01e-6) {
         throw "Chrome could not verify the requested frame. Marking is disabled for this frame.";
       }
       const ratio = request.size === "full" ? 1 : Math.min(1, 960 / Math.max(this.media.width, this.media.height));
@@ -92,9 +99,57 @@ export class Movie {
     }
   }
 
+  private scanning = false;
+
+  async scan(args: Args["lab_track_many"] | Args["lab_stabilize"]) {
+    if (this.scanning) throw "Another scan is still running.";
+    const { session, revision, display, options } = args;
+    const version: Version = { session, revision };
+    const tracking = Array.isArray(options);
+    const frame = tracking ? options[0]?.start : options.reference;
+    if (frame === undefined) throw "Choose a starting point.";
+    this.confirm(display, frame);
+    const { width, height, timestamps } = this.media;
+    const ctx = this.canvas.getContext("2d", { willReadFrequently: true })!;
+    const pixels = () => ctx.getImageData(0, 0, width, height).data.buffer as ArrayBuffer;
+    const config = tracking ? { options } : { camera: options };
+    this.scanning = true;
+    try {
+      // The displayed canvas is already the verified seed. Later scans need a
+      // separate canvas so retries cannot silently reuse the last matched image.
+      let next = await call<number | null>("scan_begin", { ...version, frame, ...config }, undefined, pixels());
+      if (next !== null) {
+        const canvas = new OffscreenCanvas(width, height);
+        const draw = canvas.getContext("2d", { willReadFrequently: true })!;
+        const first = timestamps[next]!;
+        for await (const sample of this.sink.samples(first.ticks / first.scale - 0.000001)) {
+          try {
+            this.confirm(display, frame);
+            const t = timestamps[next]!;
+            const delta = sample.timestamp - t.ticks / t.scale;
+            if (delta < -1.01e-6) continue;
+            if (delta > 1.01e-6) throw "A video frame is missing. Scan cancelled without changes.";
+            sample.draw(draw, 0, 0, width, height);
+          } finally { sample.close(); }
+          const bytes = draw.getImageData(0, 0, width, height).data.buffer as ArrayBuffer;
+          next = await call<number | null>("scan_frame", { ...version, frame: next }, undefined, bytes);
+          if (next === null) break;
+        }
+      }
+      if (next !== null) throw "The movie ended early. No changes were made.";
+      this.confirm(display, frame);
+      return await call<TrackedBatch | Snapshot>("scan_commit", version);
+    } catch (e) {
+      await call("scan_abort", version).catch(() => {});
+      throw e;
+    } finally {
+      this.scanning = false;
+    }
+  }
+
   confirm(display: number | null | undefined, frame?: number) {
     if (!this.displayed || this.displayed.request !== display ||
-        (frame !== undefined && frame !== this.displayed.frame)) throw "Wait for the full frame before marking.";
+        (frame !== undefined && frame !== this.displayed.frame)) throw "stale_frame";
   }
 
   close() {

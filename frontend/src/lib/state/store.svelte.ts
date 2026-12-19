@@ -116,6 +116,8 @@ export interface FrameBufferSlot {
 export class LabSession {
   readonly session: number;
   readonly media: Media;
+  readonly iphoneTiming: Opened["iphone_timing"];
+  stabilizing = $state(false);
   readonly isExample: boolean;
   readonly isTutorial: boolean;
 
@@ -247,6 +249,7 @@ export class LabSession {
   ) {
     this.session = opened.state.session;
     this.media = opened.media;
+    this.iphoneTiming = opened.iphone_timing;
     this.isExample = isExample;
     this.isTutorial = isTutorial;
     this.tutorialOpen = isTutorial;
@@ -323,6 +326,7 @@ export class LabSession {
       this.snapshot.linked &&
       !this.frameLoading &&
       !this.trackingActive &&
+      !this.stabilizing &&
       this.displayedSize === "full" &&
       this.displayedRequestId !== null &&
       this.displayedRequestId === this.latestRequestId &&
@@ -336,6 +340,7 @@ export class LabSession {
       this.snapshot.linked &&
       !this.frameLoading &&
       !this.trackingActive &&
+      !this.stabilizing &&
       this.displayedSize === "full" &&
       this.displayedRequestId !== null &&
       this.displayedRequestId === this.latestRequestId
@@ -771,7 +776,7 @@ export class LabSession {
     const recErr = next.recovery_error ?? null;
     if (recErr && recErr !== this.lastRecoveryError) {
       this.lastRecoveryError = recErr;
-      this.notify("warning", `Autosave recovery checkpoint failed (${recErr}). Save manually with ⌘S.`);
+      this.notify("warning", `Autosave recovery checkpoint failed (${recErr}). Save your project manually.`);
     } else if (!recErr) {
       this.lastRecoveryError = null;
     }
@@ -1215,6 +1220,32 @@ export class LabSession {
       if (this.snapshot.linked) void this.requestFrame(this.currentFrame, "full");
     } else {
       this.notify("error", humanizeBackendError(err));
+    }
+  }
+
+  async toggleStabilization(): Promise<void> {
+    if (this.trackingActive || this.stabilizing) return;
+    if (this.snapshot.camera_motion) {
+      await this.commitEdit({type: "clear_camera_motion"});
+      return;
+    }
+    await this.editQueue;
+    if (!this.canCalibrateOnFrame || this.displayedRequestId === null) return;
+    this.stabilizing = true;
+    try {
+      const next = await getAdapter().invoke("lab_stabilize", {
+        session: this.session, revision: this.snapshot.history.revision,
+        display: this.displayedRequestId, options: {reference: this.currentFrame}
+      });
+      if (next) {
+        this.applySnapshot(next);
+        this.notify("success", "Camera motion corrected in measurements. Check the scale on the reference frame.");
+      }
+    } catch (err) {
+      if (err === "stale_frame") this.notify("info", "Camera scan cancelled.");
+      else this.notify("error", humanizeBackendError(err));
+    } finally {
+      this.stabilizing = false;
     }
   }
 
@@ -1795,7 +1826,7 @@ class WorkspaceStore {
   }
 
   async loadRecoveries(): Promise<void> {
-    if (!this.isDesktop) return;
+    if (!this.isDesktop && import.meta.env.MODE !== "chromebook") return;
     try {
       this.recoveries = await getAdapter().invoke("lab_recovery_list", {});
     } catch {
@@ -1816,7 +1847,7 @@ class WorkspaceStore {
       this.recoveries = this.recoveries.filter((r) => r.id !== id);
       this.notify(
         "info",
-        "Recovered unsaved experiment offline. Use Save As (⇧⌘S) and Relink video if needed."
+        "Recovered unsaved experiment. Use Save As and relink the video if needed."
       );
       return doc;
     } catch (err) {

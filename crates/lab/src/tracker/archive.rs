@@ -19,7 +19,7 @@ fn safe_name(name: &str) -> bool {
 }
 
 fn copy_entry(
-    zip: &mut ZipArchive<File>,
+    zip: &mut ZipArchive<impl Read + io::Seek>,
     name: &str,
     max: u64,
     mut output: impl Write,
@@ -46,6 +46,10 @@ fn read(path: &Path) -> Result<(ZipArchive<File>, Imported)> {
             "expected a local Tracker archive up to 1088 MiB",
         ));
     }
+    read_tab(file)
+}
+
+pub(super) fn read_tab<R: Read + io::Seek>(file: R) -> Result<(ZipArchive<R>, Imported)> {
     let mut zip = ZipArchive::new(file)?;
     if zip.len() > 1024 {
         return Err(Error::Invalid("Tracker archive exceeds entry limit"));
@@ -91,7 +95,10 @@ fn read(path: &Path) -> Result<(ZipArchive<File>, Imported)> {
 }
 
 #[cfg(target_os = "macos")]
-fn movie(zip: &mut ZipArchive<File>, name: &str) -> Result<tempfile::NamedTempFile> {
+fn movie(
+    zip: &mut ZipArchive<impl Read + io::Seek>,
+    name: &str,
+) -> Result<tempfile::NamedTempFile> {
     let suffix = ["mp4", "mov", "m4v"]
         .into_iter()
         .find(|ext| extension(Path::new(name), ext))
