@@ -51,8 +51,15 @@ export interface CloseGuard {
   destroyWindow(): Promise<void>;
 }
 
+/** Display-only frames. A paused measurement always goes through lab_frame. */
+export interface VideoPlayback {
+  drawThrough(target: number): { frame: number; canvas: HTMLCanvasElement } | null;
+  close(): void;
+}
+
 export interface HostAdapter {
   readonly isDesktop: boolean;
+  startPlayback?(session: number, first: number, last: number, stride: number): VideoPlayback;
   invoke: LabInvoke;
   window: CloseGuard;
 }

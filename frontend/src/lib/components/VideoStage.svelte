@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount, tick } from "svelte";
+  import { onDestroy, onMount, tick, untrack } from "svelte";
   import type { Point } from "../adapter/types";
   import { prefs } from "../state/prefs.svelte";
   import type { LabSession } from "../state/store.svelte";
@@ -264,7 +264,15 @@
     void panX;
     void panY;
     void theme.revision;
-    scheduleRender();
+    // Playback already advances on animation frames. Scheduling a second
+    // callback here can coalesce two consecutive pictures into one repaint.
+    if (doc.playing) {
+      if (rafHandle !== null) cancelAnimationFrame(rafHandle);
+      rafHandle = null;
+      untrack(paintNow);
+    } else {
+      scheduleRender();
+    }
   });
 
   // Reset zoom/pan cleanly when switching to a different session

@@ -17,6 +17,7 @@ import type {
   RecoveryEntry,
   Snapshot,
   Track,
+  VideoPlayback,
 } from "../adapter/types";
 import {
   defaultMeasurementSettings,
@@ -234,6 +235,7 @@ export class LabSession {
   /** The measurement request in flight, so an identical refresh waits for it instead of querying again. */
   private measurePending: { key: string; seq: number; done: Promise<void> } | null = null;
   private trackingRunCounter = 0;
+  private playback?: VideoPlayback;
   private playRafId: number | null = null;
   private playLastTs = 0;
   private playAccumulatorS = 0;
@@ -500,6 +502,7 @@ export class LabSession {
     const clamped = Math.max(0, Math.min(this.media.timestamps.length - 1, Math.round(frame)));
     this.currentFrame = clamped;
 
+    if (this.playback) this.stopPlayback();
     const reqId = ++this.nextRequestCounter;
     this.latestRequestId = reqId;
     // Immediately invalidate displayed full-frame authorization until response arrives
@@ -642,13 +645,34 @@ export class LabSession {
     this.tutorialActivity.scrubbedOrPlayed = true;
     const { start, end, stride } = this.snapshot.clip;
     const lastValid = start + Math.floor((end - start) / stride) * stride;
-    if (this.currentFrame >= lastValid || this.currentFrame < start) {
+    const previous = this.currentFrame;
+    if (previous >= lastValid || previous < start) {
       this.currentFrame = start;
-      if (this.snapshot.linked) void this.requestFrame(start, "proxy");
-    } else if (!clipIncludes(this.snapshot.clip, this.currentFrame)) {
-      const snapped = nearestClipFrame(this.snapshot.clip, this.currentFrame);
-      this.currentFrame = snapped;
-      if (this.snapshot.linked) void this.requestFrame(snapped, "proxy");
+    } else if (!clipIncludes(this.snapshot.clip, previous)) {
+      this.currentFrame = nearestClipFrame(this.snapshot.clip, previous);
+    }
+
+    const adapter = getAdapter();
+    if (this.snapshot.linked && adapter.startPlayback) {
+      if (this.scrubSettleTimer) {
+        clearTimeout(this.scrubSettleTimer);
+        this.scrubSettleTimer = null;
+      }
+      try {
+        this.playback = adapter.startPlayback(this.session, this.currentFrame, lastValid, stride);
+      } catch (err) {
+        this.notify("error", humanizeBackendError(err));
+        this.settleCurrentFrame();
+        return;
+      }
+      // Invalidate any seek already in flight. Preview pixels never authorize a mark.
+      this.latestRequestId = ++this.nextRequestCounter;
+      this.displayedRequestId = null;
+      this.displayedSize = "proxy";
+      this.frameLoading = false;
+      this.frameError = null;
+    } else if (this.snapshot.linked && previous !== this.currentFrame) {
+      void this.requestFrame(this.currentFrame, "proxy");
     }
 
     this.playing = true;
@@ -657,62 +681,69 @@ export class LabSession {
 
     const tick = (now: number) => {
       if (!this.playing) return;
-      const dtReal = Math.min(0.1, (now - this.playLastTs) / 1000);
+      const dtReal = Math.max(0, Math.min(0.1, (now - this.playLastTs) / 1000));
       this.playLastTs = now;
       this.playAccumulatorS += dtReal * prefs.playbackSpeed;
 
       const clip = this.snapshot.clip;
-      const nextFrame = this.currentFrame + clip.stride;
-      if (nextFrame > clip.end) {
+      const currentTime = frameTimeDisplay(this.currentFrame, clip, this.media);
+      const elapsed = (frame: number) => frameTimeDisplay(frame, clip, this.media) - currentTime;
+      let target = this.currentFrame;
+      while (target + clip.stride <= clip.end &&
+             elapsed(target + clip.stride) <= this.playAccumulatorS) {
+        target += clip.stride;
+      }
+
+      if (this.playback) {
+        try {
+          const drawn = this.playback.drawThrough(target);
+          if (drawn) {
+            this.playAccumulatorS -= elapsed(drawn.frame);
+            this.currentFrame = drawn.frame;
+            this.displayedFrame = drawn.frame;
+            this.frameBuffer.frame = null;
+            this.frameBuffer.canvas = drawn.canvas;
+            this.frameVersion++;
+          }
+          // A slow decoder should slow the preview, never leave the playhead
+          // running far ahead of the picture or cause a long burst on recovery.
+          if (target > this.currentFrame) this.playAccumulatorS = Math.min(0.1, this.playAccumulatorS);
+        } catch (err) {
+          this.pause();
+          this.notify("error", humanizeBackendError(err));
+          return;
+        }
+      } else if (target !== this.currentFrame) {
+        this.playAccumulatorS -= elapsed(target);
+        this.currentFrame = target;
+        if (this.snapshot.linked) {
+          const useProxy = Math.max(this.media.width, this.media.height) > 960;
+          void this.requestFrame(target, useProxy ? "proxy" : "full");
+        }
+      }
+      if (this.currentFrame + clip.stride > clip.end) {
         this.pause();
         return;
       }
-
-      const tCurr = frameTimeDisplay(this.currentFrame, clip, this.media);
-      const tNext = frameTimeDisplay(nextFrame, clip, this.media);
-      const stepDur = Math.max(0.004, tNext - tCurr);
-
-      if (this.playAccumulatorS >= stepDur) {
-        let target = this.currentFrame;
-        while (this.playAccumulatorS >= stepDur) {
-          const candidate = target + clip.stride;
-          if (candidate > clip.end) {
-            this.currentFrame = target;
-            this.pause();
-            return;
-          }
-          const d = Math.max(
-            0.004,
-            frameTimeDisplay(candidate, clip, this.media) -
-              frameTimeDisplay(target, clip, this.media)
-          );
-          if (this.playAccumulatorS < d) break;
-          this.playAccumulatorS -= d;
-          target = candidate;
-        }
-        if (target !== this.currentFrame) {
-          this.currentFrame = target;
-          if (this.snapshot.linked) {
-            const useProxy = Math.max(this.media.width, this.media.height) > 960;
-            void this.requestFrame(target, useProxy ? "proxy" : "full");
-          }
-        }
-      }
-
       this.playRafId = requestAnimationFrame(tick);
     };
 
     this.playRafId = requestAnimationFrame(tick);
   }
 
-  pause(): void {
-    if (!this.playing) return;
+  private stopPlayback(): void {
     this.playing = false;
+    this.playback?.close();
+    this.playback = undefined;
     if (this.playRafId !== null) {
       cancelAnimationFrame(this.playRafId);
       this.playRafId = null;
     }
-    // Always settle to exact full-resolution frame when pausing
+  }
+
+  pause(): void {
+    if (!this.playing) return;
+    this.stopPlayback();
     this.settleCurrentFrame();
   }
 
@@ -757,6 +788,9 @@ export class LabSession {
   }
 
   private applySnapshot(next: Snapshot): void {
+    const clip = this.snapshot.clip;
+    if (this.playback && (clip.start !== next.clip.start || clip.end !== next.clip.end ||
+        clip.stride !== next.clip.stride || clip.capture_fps !== next.clip.capture_fps)) this.pause();
     this.snapshot = next;
 
     // Restore persisted ruler endpoints on open, edit, undo and redo
@@ -1788,7 +1822,7 @@ export class LabSession {
   }
 
   dispose(): void {
-    this.pause();
+    this.stopPlayback();
     if (this.measureTimer) {
       clearTimeout(this.measureTimer);
       this.measureTimer = null;

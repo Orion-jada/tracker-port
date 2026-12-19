@@ -1,7 +1,8 @@
 import { BlobSource, EncodedPacketSink, Input, MP4, QTFF, VideoSampleSink, WEBM } from "mediabunny";
 import { quickTime } from "./quicktime";
-import type { Args, Media, Source, Version, TrackedBatch, Snapshot } from "../adapter/types";
+import type { Args, Media, Source, Version, TrackedBatch, Snapshot, VideoPlayback } from "../adapter/types";
 import { call } from "./engine";
+import { streamPlayback } from "./playback";
 
 const SCALE = 1_000_000;
 const MAX_FRAMES = 100_000;
@@ -11,6 +12,7 @@ export class Movie {
   private latest = 0;
   private tail = Promise.resolve();
   private displayed: Args["lab_frame"] | null = null;
+  private playback?: VideoPlayback;
 
   private constructor(
     private input: Input,
@@ -59,7 +61,17 @@ export class Movie {
     }
   }
 
+  play(first: number, last: number, stride: number) {
+    this.playback?.close();
+    this.latest = -1;
+    this.displayed = null;
+    this.playback = streamPlayback(this.sink, this.media, first, last, stride);
+    return this.playback;
+  }
+
   frame(request: Args["lab_frame"]) {
+    this.playback?.close();
+    this.playback = undefined;
     this.latest = request.request;
     this.displayed = null;
     // At most one active seek. Skip obsolete work when a student scrubs quickly.
@@ -153,6 +165,7 @@ export class Movie {
   }
 
   close() {
+    this.playback?.close();
     this.latest = -1;
     this.displayed = null;
     this.input.dispose();

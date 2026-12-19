@@ -42,6 +42,48 @@ describe("LabSession frame safety and revision serialization", () => {
     prefs.autoAdvance = true;
   });
 
+  it("keeps the playhead with a slow decoder and verifies the visible frame on pause", async () => {
+    let tick!: FrameRequestCallback;
+    vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => { tick = fn; return 1; });
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    const close = vi.fn();
+    const drawThrough = vi.fn()
+      .mockReturnValueOnce(null)
+      .mockReturnValueOnce({ frame: 2, canvas: {} });
+    const startPlayback = vi.fn(() => ({ close, drawThrough }));
+    const invoke = vi.fn(async (_cmd, args) => makeFrameBuf(1, args.request, args.frame));
+    setAdapterForTests({
+      isDesktop: false, startPlayback, invoke: invoke as HostAdapter["invoke"],
+      window: { onCloseRequested: async () => () => {}, destroyWindow: async () => {} },
+    });
+    try {
+      const doc = new LabSession(makeOpened(), false, () => {});
+      await doc.requestFrame(0, "full");
+      expect(doc.canMarkCurrentFrame).toBe(true);
+      doc.play();
+      expect(startPlayback).toHaveBeenCalledWith(1, 0, 8, 2);
+      const start = performance.now();
+      tick(start + 90);
+      expect(doc.currentFrame).toBe(0);
+      expect(doc.canMarkCurrentFrame).toBe(false);
+      tick(start + 160);
+      expect(drawThrough).toHaveBeenLastCalledWith(4);
+      expect(doc.currentFrame).toBe(2);
+      expect(doc.canMarkCurrentFrame).toBe(false);
+      doc.pause();
+      expect(close).toHaveBeenCalledOnce();
+      expect(doc.canMarkCurrentFrame).toBe(false);
+      await Promise.resolve();
+      expect(invoke).toHaveBeenCalledTimes(2);
+      expect(invoke).toHaveBeenLastCalledWith("lab_frame", expect.objectContaining({ frame: 2, size: "full" }));
+      expect(doc.canMarkCurrentFrame).toBe(true);
+      doc.dispose();
+    } finally {
+      vi.unstubAllGlobals();
+      setAdapterForTests(null);
+    }
+  });
+
   it("blocks marking on proxy frames and discards out-of-order stale frames", async () => {
     const resolvers = new Map<number, (buf: ArrayBuffer) => void>();
     const invoke = vi.fn((cmd: string, args: Record<string, unknown>) => {

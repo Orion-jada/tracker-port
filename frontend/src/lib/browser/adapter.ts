@@ -170,6 +170,11 @@ export function createBrowserAdapter(): HostAdapter {
 
   return {
     isDesktop: false,
+    startPlayback(session, first, last, stride) {
+      const movie = movies.get(session);
+      if (!movie) throw "Relink the original video first.";
+      return movie.play(first, last, stride);
+    },
     invoke,
     window: {
       async onCloseRequested() {

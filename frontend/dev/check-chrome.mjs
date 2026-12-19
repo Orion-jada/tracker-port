@@ -61,6 +61,37 @@ try {
   const stage = page.locator("canvas.stage-canvas").first();
   await stage.waitFor();
   await page.locator("canvas.stage-canvas[aria-busy=false]").waitFor();
+  // One continuous decoder for playback, plus an exact seek on pause. A
+  // moving counter alone would miss a frozen canvas on long-GOP footage.
+  await page.evaluate(() => {
+    window.playStats = { decoders: 0, pictures: 0 };
+    const configure = VideoDecoder.prototype.configure;
+    VideoDecoder.prototype.configure = function (config) {
+      window.playStats.decoders++;
+      return configure.call(this, config);
+    };
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    const updated = new WeakSet();
+    CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
+      if (this.canvas.classList?.contains("stage-canvas") && updated.delete(source)) {
+        window.playStats.pictures++;
+      }
+      updated.add(this.canvas);
+      return draw.call(this, source, ...args);
+    };
+  });
+  await button(/^Play$/).click();
+  await page.waitForFunction(() => window.playStats.pictures >= 8);
+  await button(/^Pause$/).click();
+  await page.locator("canvas.stage-canvas[aria-busy=false]").waitFor();
+  const playback = await page.evaluate(() => window.playStats);
+  assert.equal(playback.decoders, 2);
+  await button(/^Play$/).click();
+  await page.getByText("Frame 59 of 59", { exact: true }).waitFor();
+  await button(/^Play$/).waitFor();
+  await page.locator("canvas.stage-canvas[aria-busy=false]").waitFor();
+  await button(/^Jump to clip start$/).click();
+  await page.locator("canvas.stage-canvas[aria-busy=false]").waitFor();
   await button(/^Apply$/).click();
   await page.getByText(/px\/m/).first().waitFor();
   await page.keyboard.press("m");
@@ -122,7 +153,7 @@ try {
     if (i < 18) await page.locator(".rail-foot button").filter({ hasText: "Next" }).click();
   }
   assert.deepEqual(errors, []);
-  console.log("Chrome passed graph zoom, Compare, Simulation, local video, calibration, four marks, CSV, save and relink.");
+  console.log("Chrome passed graph zoom, Compare, Simulation, streamed playback, pause, calibration, four marks, CSV, save and relink.");
 } finally {
   await browser?.close();
   await server.close();
