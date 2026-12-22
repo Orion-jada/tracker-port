@@ -10,7 +10,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "target" / "publish"
-TAG = "v0.1.0-beta.1"
+TAG = "v0.1.0-beta.2"
 REPO = "https://github.com/Orion-jada/tracker-port"
 
 

@@ -4,7 +4,7 @@ Turn a video into graphs of position, velocity, and acceleration. Test how close
 
 ## For students and teachers
 
-**[Download the Apple Silicon Mac beta](https://github.com/Orion-jada/tracker-port/releases/download/v0.1.0-beta.1/Tracker-Port-0.1.0-beta.1-macos-arm64.zip)** · **[Open the Chromebook preview](https://orion-jada.github.io/tracker-port/)**
+**[Download the Apple Silicon Mac beta](https://github.com/Orion-jada/tracker-port/releases/download/v0.1.0-beta.2/Tracker-Port-0.1.0-beta.2-macos-arm64.zip)** · **[Open the Chromebook preview](https://orion-jada.github.io/tracker-port/)**
 
 On a Mac, unzip the download, drag **Tracker Port.app** into Applications, and open **Ball Toss Tutorial**. Apple hasn’t notarized this beta. If macOS blocks it, see the [first-launch guide](START_HERE.txt).
 

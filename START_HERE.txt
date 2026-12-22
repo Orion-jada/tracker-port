@@ -1,4 +1,4 @@
-Tracker Port 0.1.0 beta 1 • Apple Silicon Mac
+Tracker Port 0.1.0 beta 2 • Apple Silicon Mac
 
 Use a Mac with an M-series chip and up-to-date macOS. No Java, developer
 tools or login are needed. Keep a copy of any lab files you use for testing.
@@ -17,4 +17,4 @@ tools or login are needed. Keep a copy of any lab files you use for testing.
    Please report the macOS version and steps to reproduce problems in
    GitHub Issues. Issues are public. Keep student footage and names private.
 
-https://github.com/Orion-jada/tracker-port/releases/tag/v0.1.0-beta.1
+https://github.com/Orion-jada/tracker-port/releases/tag/v0.1.0-beta.2
