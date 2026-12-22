@@ -7,6 +7,7 @@ import type { MeasurementRow, Sample } from "../adapter/types";
 import {
   estimateValue,
   measureSpec,
+  quantityStatus,
   measurementSeries,
   resolveUncertaintyStyle,
   trackRows,
@@ -14,8 +15,9 @@ import {
 } from "../measure/measurements";
 import type { LabSession } from "../state/store.svelte";
 import { trackColor } from "../utils/palette";
+import { matchingAutoFits, type ObjectAutoFit } from "./autoFit";
 import type { GraphExportPayload } from "./graphExport";
-import type { PlotSeries, StyleKeyItem } from "./graphRenderer";
+import { seriesObjectKey, type PlotSeries, type StyleKeyItem } from "./graphRenderer";
 import { extractImpactMarkers, type ImpactMarker } from "./inspection";
 import { QUANTITY_MAP, type QuantityDef, type QuantityId } from "./metrics";
 import type { ViewportBounds } from "./viewport";
@@ -275,9 +277,10 @@ export function buildVideoPlot(doc: LabSession, qid: QuantityId, dark: boolean):
       for (const rows of measuredRows) {
         for (const r of rows) {
           if (estimateValue(r, spec) === null) continue;
-          if (r.status === "poor_fit") poorFit += 1;
-          else if (r.status === "unverified") unverified += 1;
-          else if (r.status === "fit") fitted += 1;
+          const status = quantityStatus(r, spec.kind);
+          if (status === "poor_fit") poorFit += 1;
+          else if (status === "unverified") unverified += 1;
+          else if (status === "fit") fitted += 1;
         }
       }
       const sigmaNote = !showSigma
@@ -355,7 +358,12 @@ export function buildVideoExportNotes(
   const steps = doc.snapshot.clip.stride > 1 ? "steps" : "frames";
   if (p.smoothedShown) {
     const w = opts?.window ?? doc.measurementSettings.window;
-    notes.push(`Smoothed with local fits · window up to ${w} ${steps}`);
+    const kind = measureSpec(p.quantity.id)?.kind;
+    notes.push(
+      kind === "velocity"
+        ? "Smoothed using every mark between gaps, with sudden changes kept"
+        : `Smoothed with local fits · window up to ${w} ${steps}`
+    );
   }
   if (p.uncertainty) {
     const parts = ["±1σ estimates (not guaranteed accuracy)"];
@@ -386,6 +394,16 @@ export function buildVideoExportNotes(
   return notes;
 }
 
+/** Automatic fits drawn on a plot, in the order of its objects. */
+export function shownAutoFits(doc: LabSession, p: VideoGraphPlot): ObjectAutoFit[] {
+  if (!doc.fitConfig.enabled || doc.fitConfig.model !== "Auto") return [];
+  return matchingAutoFits(
+    doc.autoFits,
+    p.quantity.fitTarget,
+    new Set(p.series.map(seriesObjectKey))
+  );
+}
+
 export function buildVideoExportPayload(
   doc: LabSession,
   p: VideoGraphPlot,
@@ -410,6 +428,7 @@ export function buildVideoExportPayload(
     doc.curveFitResult?.target === p.quantity.fitTarget
       ? doc.curveFitResult
       : null;
+  const autoFits = opts.includeFit !== false ? shownAutoFits(doc, p) : [];
 
   return {
     experimentTitle: doc.title,
@@ -418,6 +437,7 @@ export function buildVideoExportPayload(
     series: p.series,
     fit: null,
     curveFit,
+    autoFits,
     fitRange:
       doc.fitConfig.first !== null && doc.fitConfig.last !== null
         ? { first: doc.fitConfig.first, last: doc.fitConfig.last }
@@ -427,7 +447,7 @@ export function buildVideoExportPayload(
     boundaries: p.boundaries,
     impactMarkers: p.impactMarkers,
     styleKey: p.styleKey,
-    notes: buildVideoExportNotes(doc, p, curveFit !== null),
+    notes: buildVideoExportNotes(doc, p, curveFit !== null || autoFits.length > 0),
     viewport: opts.viewport ?? null,
     showGrid: opts.showGrid,
     showMarkers: opts.showMarkers,

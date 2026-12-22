@@ -35,6 +35,8 @@ Strong changes were 3–6 pixels per step. Weak changes were 0.75–2. Tracker h
 
 ## What changed in Rust
 
+This section and the tables above describe the first version. Smoothed velocity has since moved to a method that uses all the marks between gaps, and these trials have not been repeated with it.
+
 The Smoothed view and its CSV export test a 15-sample neighborhood for a sudden velocity change. The detector compares quadratic motion against quadratic motion plus a velocity jump that keeps position continuous. It uses the actual timestamps and requires evidence well above both the track jitter and the unexplained local motion. The two sides then get independent fits, with derivatives evaluated at the requested sample time. The flagged frame keeps its raw reading without a fitted error bar. A detector needs seven neighbors on either side. Very close events can merge. Manual breaks and missing points remain hard boundaries.
 
 Exact pixel steps sometimes make the median noise estimate zero. In that case the detector uses the scale of pixel rounding for screening. It only tries a one-sided fit where a centered one would touch a detected jump, requires a residual within half a pixel and leaves uncertainties blank. The standard analysis, original positions and raw derivatives remain independent of the filter. [Implementation details](../api/HANDOFF.md#how-the-estimates-work)

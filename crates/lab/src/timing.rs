@@ -208,6 +208,7 @@ mod tests {
                     pixels_per_meter: 100.,
                     angle_rad: 0.,
                     origin_px: Point { x: 0., y: 0. },
+                    view: None,
                 }),
             })
             .unwrap();

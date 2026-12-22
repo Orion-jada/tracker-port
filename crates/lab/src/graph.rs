@@ -71,6 +71,19 @@ fn check_png(bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
+/// `url(#id)` names a shape in the same file and cannot load anything.
+fn local_reference(value: &str) -> bool {
+    value
+        .strip_prefix("url(#")
+        .and_then(|v| v.strip_suffix(')'))
+        .is_some_and(|id| {
+            !id.is_empty()
+                && id
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+        })
+}
+
 // Accept the graph renderer's static shapes and text only. Reject scripts,
 // external references and active markup even inside otherwise valid SVG.
 fn check_svg(bytes: &[u8]) -> Result<()> {
@@ -112,6 +125,8 @@ fn check_svg(bytes: &[u8]) -> Result<()> {
                     | "polygon"
                     | "title"
                     | "desc"
+                    | "defs"
+                    | "clipPath"
             )
         {
             return Err(invalid());
@@ -123,7 +138,8 @@ fn check_svg(bytes: &[u8]) -> Result<()> {
                 || matches!(attr.name(), "href" | "src")
                 || (attr.name() == "style"
                     && val.trim_end_matches(';') != "font-variant-numeric: tabular-nums")
-                || val.to_ascii_lowercase().contains("url(")
+                || (val.to_ascii_lowercase().contains("url(")
+                    && !(attr.name() == "clip-path" && local_reference(val)))
                 || val.contains('\\')
             {
                 return Err(invalid());

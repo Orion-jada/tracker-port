@@ -8,13 +8,37 @@ export type Media = { width: number; height: number; timestamps: Timestamp[] };
 export type Clip = {
   start: number; end: number; stride: number; t0_s: number; capture_fps: number | null;
 };
-export type Calibration = { origin_px: Point; pixels_per_meter: number; angle_rad: number };
+/** Lens bend and viewing angle of the reference picture. Lengths in units of radius_px from center_px. */
+export type View = {
+  center_px: Point; radius_px: number; k1: number; k2: number; tilt_x: number; tilt_y: number;
+};
+/** The origin is a point in the movie. With a view, scale and angle apply to the flattened picture. */
+export type Calibration = {
+  origin_px: Point; pixels_per_meter: number; angle_rad: number;
+  /** Read only. set_calibration keeps the current one, whatever is sent. */
+  view?: View;
+};
+/** Something straight, traced in the movie. */
+export type EdgeGuide = { frame: number; points: Point[] };
+/** The same real length at different places. */
+export type LengthGuide = { frame: number; a: Point; b: Point };
+export type ViewGuides = { edges: EdgeGuide[]; lengths: LengthGuide[] };
+/** One entry per guide. Edges: bend in pixels. Lengths: signed fraction from their average. */
+export type ViewReport = {
+  edges_px: { before: number; after: number }[];
+  lengths: { before: number; after: number }[];
+};
 /** Reference to source pixels. Rotate clockwise around top left, scale, then translate. */
 export type CameraPose = { dx: number; dy: number; angle_rad: number; scale: number };
-export type CameraMotion = { reference: number; poses: (CameraPose | null)[] };
+export type CameraRegion = { x: number; y: number; width: number; height: number };
+export type CameraMotion = {
+  reference: number; poses: (CameraPose | null)[];
+  /** The scanned box in the reference frame. Absent when the whole picture was used. */
+  region?: CameraRegion;
+};
 export type CameraOptions = {
   reference: number;
-  region?: { x: number; y: number; width: number; height: number } | null;
+  region?: CameraRegion | null;
 };
 export type Ruler = { a: Point; b: Point; length_m: number };
 export type Mark = { frame: number; pixel: Point };
@@ -31,6 +55,10 @@ export type Snapshot = {
   session: number; history: History; filename: string | null; source: Source | null;
   linked: boolean; clip: Clip; calibration: Calibration | null; ruler?: Ruler | null; tracks: Track[];
   camera_motion?: CameraMotion;
+  /** Only in the reply to lab_stabilize: share of background details that moved together, 0 to 1. */
+  camera_steady?: number;
+  view_guides?: ViewGuides;
+  view_report?: ViewReport;
 };
 /** When present, media.timestamps are estimated physical times. The original
  * presentation times stay separate. A uniform clip.capture_fps overrides both. */
@@ -47,6 +75,9 @@ export type Edit =
   | { type: "set_clip"; clip: Clip }
   | { type: "set_calibration"; calibration: Calibration | null }
   | { type: "calibrate"; a: Point; b: Point; length_m: number; origin_px: Point; angle_rad: number }
+  | ({ type: "add_length" } & LengthGuide)
+  | { type: "remove_guide"; kind: "edge" | "length"; index: number }
+  | { type: "clear_view" }
   | ({ type: "add_track" | "set_track" } & TrackInfo)
   | { type: "delete_track"; id: number }
   | ({ type: "place"; track: number } & Mark)
@@ -76,7 +107,7 @@ export type Sample = {
 };
 export type Mechanics = { tracks: number[]; total_mass_kg: number | null; samples: Sample[] };
 export type MeasurementOptions = {
-  /** Odd maximum from 5 to 31 selected steps. Defaults to 11. */
+  /** For acceleration: odd maximum from 5 to 31 selected steps. Defaults to 11. */
   window?: number;
   /** One sigma per axis, in source pixels. Omit for automatic jitter estimation. */
   position_sigma_px?: number | null;
@@ -90,7 +121,12 @@ export type MeasurementRow = {
   raw_velocity: Point | null; raw_acceleration: Point | null;
   velocity: Point | null; acceleration: Point | null;
   position_sigma: Point | null; velocity_sigma: Point | null; acceleration_sigma: Point | null;
-  window_used: number; status: "fit" | "edge" | "missing" | "poor_fit" | "unverified";
+  /** Marks behind the acceleration estimate. 0 when it is the raw value. */
+  window_used: number;
+  /** Marks behind the velocity estimate. 0 when it is the raw value. Older snapshots omit this. */
+  velocity_marks?: number;
+  /** Describes the acceleration. The velocity is an estimate whenever velocity_marks > 0. */
+  status: "fit" | "edge" | "missing" | "poor_fit" | "unverified";
 };
 export type Measurements = {
   length_unit: "m" | "px"; options: Required<MeasurementOptions>;
@@ -124,6 +160,22 @@ export type SinusoidalFit = CurveSummary & {
   at_search_limit: boolean;
 };
 export type CurveFit = PolynomialFit | SinusoidalFit;
+export type AutoRequest = { target: FitTarget; first: number; last: number };
+export type AutoSegment = {
+  /** Source frames of the marks in this stretch. */
+  first: number; last: number;
+  /** Stretches that meet share a time, usually between two frames. */
+  start_s: number; end_s: number;
+  /** What the object does, whichever quantity is fitted. */
+  motion: "rest" | "constant_velocity" | "constant_acceleration" | "oscillation";
+  /** Sudden change of velocity (or angular velocity) at the start, as in a collision. */
+  jump: number | null;
+  fit: CurveFit;
+};
+export type AutoFit = {
+  tracks: number[]; target: FitTarget; unit: string; count: number;
+  rms: number; r_squared: number | null; segments: AutoSegment[];
+};
 export type Fit = {
   axis: Axis; model: Model; count: number; reference_s: number; c0_m: number;
   c1_m_s: number; c2_m_s2: number; rms_m: number;
@@ -144,9 +196,10 @@ export type Query =
   | { type: "series" | "csv" }
   | ({ type: "measurements" } & MeasurementOptions)
   | ({ type: "curve_fit" } & CurveRequest)
+  | ({ type: "auto_fit" } & AutoRequest)
   | { type: "interval"; first: number; last: number }
   | { type: "fit"; axis: Axis; model: Model; first: number; last: number };
-export type QueryResult = { series: Mechanics; csv: string; interval: Interval; fit: Fit; curve_fit: CurveFit; measurements: Measurements };
+export type QueryResult = { series: Mechanics; csv: string; interval: Interval; fit: Fit; curve_fit: CurveFit; auto_fit: AutoFit; measurements: Measurements };
 export type Version = { session: number; revision: number };
 export type Args = {
   lab_recovery_list: Record<string, never>;
@@ -157,6 +210,7 @@ export type Args = {
   lab_frame: { session: number; request: number; frame: number; size: "full" | "proxy" };
   lab_edit: Version & { edit: Edit; display?: number | null };
   lab_stabilize: Version & { display: number; options: CameraOptions };
+  lab_straighten: Version & { display: number; line: LengthGuide };
   lab_track: Version & { display: number; options: TrackingOptions };
   lab_track_many: Version & { display: number; options: TrackingOptions[] };
   lab_save: Version & { saveAs: boolean };
@@ -175,6 +229,7 @@ export type Returns = {
   lab_frame: ArrayBuffer;
   lab_edit: Snapshot;
   lab_stabilize: Snapshot | null;
+  lab_straighten: Snapshot;
   lab_track: Tracked;
   lab_track_many: TrackedBatch;
   lab_save: Snapshot | null;

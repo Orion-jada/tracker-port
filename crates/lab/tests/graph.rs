@@ -49,8 +49,19 @@ fn graph_input_cannot_supply_a_path_or_active_svg() {
         "<image href='file:///tmp/x'/>",
         "<rect onload='x'/>",
         "<text fill='url(abc)'/>",
+        "<text fill='url(#a)'/>",
+        "<g clip-path='url(https://example.com/a.svg#a)'/>",
+        "<g clip-path='url(#a) url(//example.com)'/>",
+        "<defs><style>*{}</style></defs>",
     ] {
         let svg = format!("<svg xmlns='http://www.w3.org/2000/svg'>{content}</svg>");
         assert!(GraphImage::new(Svg, svg.into_bytes()).is_err());
     }
+}
+
+/// Written by the app's own exporter in graphExport.test.ts, so the two cannot drift apart.
+#[test]
+fn accepts_the_graphs_the_app_exports() {
+    let svg = include_bytes!("graph-export.svg");
+    GraphImage::new(Svg, svg.to_vec()).unwrap();
 }

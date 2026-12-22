@@ -6,7 +6,7 @@ use serde::Serialize;
 use std::f64::consts::TAU;
 
 /// value = offset + amplitude * sin(omega * (time - reference) + phase)
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct SinusoidalFit {
     pub model: FitModel,
     pub count: usize,

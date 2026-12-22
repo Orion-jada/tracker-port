@@ -12,6 +12,7 @@ import {
   defaultMeasurementSettings,
   detailMap,
   heldRawFrames,
+  quantityStatus,
   isDefaultSettings,
   isMeasurementQuantity,
   lengthUnitLabel,
@@ -529,6 +530,23 @@ describe("measurementSeries on real engine output", () => {
 });
 
 describe("heldRawFrames, sigmaMap and detailMap", () => {
+  it("treats velocity as an estimate wherever it used the marks", () => {
+    const rows = rowsOf("ball-toss-auto");
+    const held = (id: "vy_t" | "ay_t") => [...heldRawFrames(rows, measureSpec(id)!)];
+    // The last frame has no raw velocity and no acceleration window, but a velocity
+    const last = row(rows, 12);
+    expect(last.raw_velocity).toBeNull();
+    expect(last.velocity_sigma!.y).toBeGreaterThan(0);
+    expect(statusText(last)).toBe("Smoothed · 11-point fit");
+    expect(statusText(last, "acceleration")).toBe("Raw · near a segment edge");
+    expect(held("vy_t")).toEqual([]);
+    expect(held("ay_t")).toContain(10);
+    expect(detailMap(rows, measureSpec("vy_t")!).get(10)).toMatchObject({ status: "fit", windowUsed: 11 });
+    expect(detailMap(rows, measureSpec("ay_t")!).get(10)).toMatchObject({ status: "poor_fit" });
+    // Older results describe both derivatives with one status
+    expect(quantityStatus({ ...row(rows, 10), velocity_marks: undefined }, "velocity")).toBe("poor_fit");
+  });
+
   const rows = rowsOf("ball-toss-sigma");
 
   it("never marks positions as held raw", () => {

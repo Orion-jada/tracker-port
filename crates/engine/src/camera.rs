@@ -51,6 +51,28 @@ pub struct CameraMotion {
     /// Indexed by source frame, independent of any subsequent clip edits.
     /// Missing poses are gaps, never mixed with uncorrected measurements.
     pub poses: Vec<Option<CameraPose>>,
+    /// The part of the reference frame that was followed. Absent for all of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub region: Option<CameraRegion>,
+}
+
+/// A box in whole pixels of the reference frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CameraRegion {
+    pub x: u32,
+    pub y: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+impl CameraRegion {
+    pub fn fits(&self, width: u32, height: u32) -> bool {
+        self.x <= width
+            && self.y <= height
+            && self.width <= width - self.x
+            && self.height <= height - self.y
+    }
 }
 
 impl CameraMotion {
@@ -63,6 +85,9 @@ impl CameraMotion {
                     && pose.angle_rad.abs() <= 0.15
                     && (0.95..=1.05).contains(&pose.scale))
             })
+            || self
+                .region
+                .is_some_and(|r| !r.fits(media.width, media.height))
         {
             return Err(Error::Camera);
         }

@@ -141,6 +141,7 @@ fn calibrated(root: Element<'_>, meters: f64) -> Result<Calibration> {
         },
         angle_rad: number::<f64>(frame, "angle")?.to_radians(),
         pixels_per_meter: x / meters,
+        view: None,
     })
 }
 
@@ -303,6 +304,7 @@ fn parse(xml: &str) -> Result<Imported> {
             clip: settings,
             calibration: Some(calibrated(root, meters)?),
             ruler: None,
+            view_guides: None,
             tracks: tracks(root, kg)?,
         },
     })

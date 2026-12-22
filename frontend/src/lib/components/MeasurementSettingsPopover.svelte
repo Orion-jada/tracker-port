@@ -294,9 +294,9 @@
       <label
         class="sec-label"
         for="{id}-window"
-        title="Most points in each local fit; fewer are used near poor fits and edges"
+        title="Most points in each local fit for acceleration; fewer are used near poor fits and edges. Velocity always uses every mark."
       >
-        Window
+        Acceleration window
       </label>
       <span class="sec-value num">
         {settings.window}

@@ -103,6 +103,7 @@ fn opposite_moving_carts_use_the_same_start_frame_and_preserve_internal_energy()
         origin_px: Point { x: 100., y: 100. },
         pixels_per_meter: 40.,
         angle_rad: 0.,
+        view: None,
     };
     exp.calibration = Some(cal);
     exp.ruler = None;
@@ -163,6 +164,7 @@ fn pendulum_measurements_use_the_model_pivot_and_downward_zero() {
         origin_px: Point { x: 100., y: 100. },
         pixels_per_meter: 40.,
         angle_rad: 0.,
+        view: None,
     };
     exp.calibration = Some(cal);
     exp.ruler = None;
@@ -231,6 +233,7 @@ fn irregular_iphone_ramp_timestamps_preserve_exact_physics() {
         origin_px: Point { x: 200.0, y: 900.0 },
         pixels_per_meter: 400.0,
         angle_rad: 0.0,
+        view: None,
     };
     // Exact synthetic projectile on those irregular physical timestamps: x(t) = 1.5*t, y(t) = 2.0*t - 0.5*9.81*t^2
     let mut marks = Vec::new();
@@ -255,6 +258,7 @@ fn irregular_iphone_ramp_timestamps_preserve_exact_physics() {
         },
         calibration: Some(cal),
         ruler: None,
+        view_guides: None,
         tracks: vec![Track {
             id: 1,
             name: "SlowMo Ball".into(),

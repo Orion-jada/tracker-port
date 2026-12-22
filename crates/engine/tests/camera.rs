@@ -17,6 +17,7 @@ fn motion() -> CameraMotion {
                 })
             })
             .collect(),
+        region: None,
     }
 }
 
@@ -33,6 +34,7 @@ fn lab() -> Session {
         origin_px: Point { x: 200., y: 300. },
         pixels_per_meter: 100.,
         angle_rad: 0.,
+        view: None,
     });
     for (frame, pose) in motion().poses.into_iter().enumerate() {
         let q = Point {

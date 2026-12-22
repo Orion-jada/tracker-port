@@ -109,6 +109,7 @@ impl Document {
             },
             calibration: None,
             ruler: None,
+            view_guides: None,
             tracks: vec![Track {
                 id: 1,
                 name: initial_track.unwrap_or("Object 1").to_owned(),

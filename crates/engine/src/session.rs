@@ -1,6 +1,6 @@
 use crate::{
-    Analysis, Calibration, CameraMotion, CameraPose, Clip, Error, Mark, Media, Point, Project,
-    project,
+    Analysis, Calibration, CameraMotion, CameraPose, Clip, EdgeGuide, Error, GuideKind,
+    LengthGuide, Mark, Media, Point, Project, View, ViewGuides, ViewReport, project,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -44,7 +44,7 @@ pub struct Ruler {
 }
 
 impl Ruler {
-    fn scale(self, media: &Media) -> Result<f64, Error> {
+    fn scale(self, media: &Media, view: Option<View>) -> Result<f64, Error> {
         if !media.contains_pixel(self.a)
             || !media.contains_pixel(self.b)
             || !self.length_m.is_finite()
@@ -52,7 +52,9 @@ impl Ruler {
         {
             return Err(Error::Calibration);
         }
-        let scale = (self.b.x - self.a.x).hypot(self.b.y - self.a.y) / self.length_m;
+        let flat = |p| view.map_or(p, |v| v.flatten(p));
+        let (a, b) = (flat(self.a), flat(self.b));
+        let scale = (b.x - a.x).hypot(b.y - a.y) / self.length_m;
         if !scale.is_finite() || scale <= 0. {
             return Err(Error::Calibration);
         }
@@ -71,6 +73,9 @@ pub struct Experiment {
     pub calibration: Option<Calibration>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ruler: Option<Ruler>,
+    /// Evidence behind `calibration.view`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub view_guides: Option<ViewGuides>,
     pub tracks: Vec<Track>,
 }
 
@@ -84,6 +89,7 @@ impl TryFrom<Project> for Experiment {
             clip: p.clip,
             calibration: p.calibration,
             ruler: None,
+            view_guides: None,
             tracks: vec![Track {
                 id: 1,
                 name: "Object 1".into(),
@@ -112,6 +118,17 @@ pub enum Edit {
         origin_px: Point,
         angle_rad: f64,
     },
+    /// The same real length at another place in the picture.
+    AddLength {
+        frame: usize,
+        a: Point,
+        b: Point,
+    },
+    RemoveGuide {
+        kind: GuideKind,
+        index: usize,
+    },
+    ClearView,
     AddTrack {
         id: u32,
         name: String,
@@ -147,12 +164,13 @@ pub enum Edit {
 enum Change {
     Camera(Option<CameraMotion>),
     Clip(Clip),
-    Calibration(Option<Calibration>, Option<Ruler>),
+    Calibration(Option<Calibration>, Option<Ruler>, Option<ViewGuides>),
     Properties(usize, String, Option<f64>),
     Track(usize, Option<Track>),
     Points(usize, Vec<PointChange>),
     // Changes on distinct tracks commute, including when swapped for undo.
-    TrackingBatch(Vec<Change>),
+    // A camera change and the view refitted to it touch separate fields.
+    Batch(Vec<Change>),
 }
 
 #[derive(Debug)]
@@ -175,14 +193,15 @@ impl Change {
     fn swap(&mut self, e: &mut Experiment) {
         use std::mem::swap;
         match self {
-            Self::TrackingBatch(changes) => {
+            Self::Batch(changes) => {
                 for change in changes {
                     change.swap(e);
                 }
             }
             Self::Clip(value) => swap(value, &mut e.clip),
             Self::Camera(value) => swap(value, &mut e.camera_motion),
-            Self::Calibration(value, ruler) => {
+            Self::Calibration(value, ruler, guides) => {
+                swap(guides, &mut e.view_guides);
                 swap(value, &mut e.calibration);
                 swap(ruler, &mut e.ruler);
             }
@@ -279,10 +298,17 @@ impl Session {
         e.clip.validate(&e.media)?;
         if let Some(cal) = e.calibration {
             cal.validate()?;
+            if let Some(view) = cal.view {
+                view.validate(&e.media)?;
+            }
+        }
+        if let Some(guides) = &e.view_guides {
+            guides.validate(&e.media)?;
         }
         if let Some(ruler) = e.ruler {
-            let expected = e.calibration.ok_or(Error::Calibration)?.pixels_per_meter;
-            let scale = ruler.scale(&e.media)?;
+            let cal = e.calibration.ok_or(Error::Calibration)?;
+            let expected = cal.pixels_per_meter;
+            let scale = ruler.scale(&e.media, cal.view)?;
             if (scale - expected).abs() > expected * 1e-10 {
                 return Err(Error::Calibration);
             }
@@ -381,9 +407,65 @@ impl Session {
     pub fn set_camera_motion(&mut self, motion: CameraMotion) -> Result<(), Error> {
         motion.validate(&self.experiment.media)?;
         if self.experiment.camera_motion.as_ref() != Some(&motion) {
-            self.commit(Change::Camera(Some(motion)));
+            self.commit(self.camera_change(Some(motion)));
         }
         Ok(())
+    }
+
+    // Guides are drawn on several frames, so camera motion moves them relative
+    // to each other. Keep the previous correction if they no longer agree.
+    fn camera_change(&self, motion: Option<CameraMotion>) -> Change {
+        let e = &self.experiment;
+        let view = e
+            .view_guides
+            .clone()
+            .and_then(|g| self.view_change(g, motion.as_ref()).ok());
+        match view {
+            Some(view) => Change::Batch(vec![Change::Camera(motion), view]),
+            None => Change::Camera(motion),
+        }
+    }
+
+    fn view_change(
+        &self,
+        guides: ViewGuides,
+        motion: Option<&CameraMotion>,
+    ) -> Result<Change, Error> {
+        let e = &self.experiment;
+        let cal = e
+            .calibration
+            .ok_or(Error::View("set the scale with the ruler first"))?;
+        let mut cal = cal.with_view(guides.solve(&e.media, motion)?);
+        if let Some(ruler) = e.ruler {
+            cal.pixels_per_meter = ruler.scale(&e.media, cal.view)?;
+        }
+        cal.validate()?;
+        Ok(Change::Calibration(
+            Some(cal),
+            e.ruler,
+            (!guides.is_empty()).then_some(guides),
+        ))
+    }
+
+    fn set_guides(&mut self, guides: ViewGuides) -> Result<(), Error> {
+        let change = self.view_change(guides, self.experiment.camera_motion.as_ref())?;
+        self.commit(change);
+        Ok(())
+    }
+
+    /// Add an edge traced along something straight, in one frame of the movie.
+    pub fn add_edge(&mut self, edge: EdgeGuide) -> Result<(), Error> {
+        let mut guides = self.experiment.view_guides.clone().unwrap_or_default();
+        guides.edges.push(edge);
+        self.set_guides(guides)
+    }
+
+    pub fn view_report(&self) -> Option<ViewReport> {
+        let e = &self.experiment;
+        e.view_guides
+            .as_ref()?
+            .report(e.calibration?.view, e.camera_motion.as_ref())
+            .ok()
     }
 
     fn commit(&mut self, mut change: Change) {
@@ -430,7 +512,7 @@ impl Session {
         match changes.len() {
             0 => (),
             1 => self.commit(changes.pop().unwrap()),
-            _ => self.commit(Change::TrackingBatch(changes)),
+            _ => self.commit(Change::Batch(changes)),
         }
         Ok(())
     }
@@ -486,7 +568,33 @@ impl Session {
                 if e.camera_motion.is_none() {
                     return Ok(());
                 }
-                Change::Camera(None)
+                self.camera_change(None)
+            }
+            Edit::AddLength { frame, a, b } => {
+                let mut guides = e.view_guides.clone().unwrap_or_default();
+                guides.lengths.push(LengthGuide { frame, a, b });
+                return self.set_guides(guides);
+            }
+            Edit::RemoveGuide { kind, index } => {
+                let mut guides = e.view_guides.clone().unwrap_or_default();
+                let n = match kind {
+                    GuideKind::Edge => guides.edges.len(),
+                    GuideKind::Length => guides.lengths.len(),
+                };
+                if index >= n {
+                    return Err(Error::View("that guide is already gone"));
+                }
+                match kind {
+                    GuideKind::Edge => drop(guides.edges.remove(index)),
+                    GuideKind::Length => drop(guides.lengths.remove(index)),
+                }
+                return self.set_guides(guides);
+            }
+            Edit::ClearView => {
+                if e.view_guides.is_none() && e.calibration.is_none_or(|c| c.view.is_none()) {
+                    return Ok(());
+                }
+                return self.set_guides(ViewGuides::default());
             }
             Edit::Undo | Edit::Redo => {
                 let undo = matches!(edit, Edit::Undo);
@@ -521,19 +629,23 @@ impl Session {
                 angle_rad,
             } => {
                 let ruler = Ruler { a, b, length_m };
+                let view = e.calibration.and_then(|c| c.view);
                 let calibration = Calibration {
                     origin_px,
                     angle_rad,
-                    pixels_per_meter: ruler.scale(&e.media)?,
+                    pixels_per_meter: ruler.scale(&e.media, view)?,
+                    view,
                 };
                 calibration.validate()?;
                 if e.ruler == Some(ruler) && e.calibration == Some(calibration) {
                     return Ok(());
                 }
-                Change::Calibration(Some(calibration), Some(ruler))
+                Change::Calibration(Some(calibration), Some(ruler), e.view_guides.clone())
             }
-            Edit::SetCalibration { calibration } => {
-                if let Some(cal) = calibration {
+            Edit::SetCalibration { mut calibration } => {
+                if let Some(cal) = &mut calibration {
+                    // The view only follows from its guides, never from this edit.
+                    cal.view = e.calibration.and_then(|c| c.view);
                     cal.validate()?;
                 }
                 if calibration == e.calibration {
@@ -544,7 +656,8 @@ impl Session {
                         .zip(calibration)
                         .is_some_and(|(a, b)| a.pixels_per_meter == b.pixels_per_meter)
                 });
-                Change::Calibration(calibration, ruler)
+                let guides = calibration.and(e.view_guides.clone());
+                Change::Calibration(calibration, ruler, guides)
             }
             Edit::AddTrack { id, name, mass_kg } => {
                 if self.index(id).is_ok() {

@@ -11,12 +11,14 @@ const USAGE: &str = "Usage
   tracker-cli import INPUT.trk|INPUT.trz OUTPUT.json
   tracker-cli analyze PROJECT.json [ID,ID...]
   tracker-cli fit PROJECT.json REQUEST_JSON [ID,ID...]
+  tracker-cli autofit PROJECT.json REQUEST_JSON [ID,ID...]
   tracker-cli measurements PROJECT.json OPTIONS_JSON [ID,ID...] [--csv]
   tracker-cli csv PROJECT.json [ID,ID...]
   tracker-cli edit PROJECT.json EDITS.json OUTPUT.json
   tracker-cli start VIDEO OUTPUT.json  (macOS)
   tracker-cli timing VIDEO           (macOS)
   tracker-cli stabilize PROJECT VIDEO OPTIONS_JSON OUTPUT.json (macOS)
+  tracker-cli straighten PROJECT VIDEO GUIDES_JSON OUTPUT.json (macOS)
   tracker-cli track PROJECT.json VIDEO OPTIONS.json OUTPUT.json  (macOS, one object or an array)
   tracker-cli new VIDEO             (macOS)
   tracker-cli bench VIDEO [STRIDE [proxy|full]] (macOS)
@@ -69,13 +71,41 @@ fn main() -> Result<(), Box<dyn Error>> {
             let options = serde_json::from_str(args[3].to_str().ok_or(USAGE)?)?;
             let mut doc = Document::open(path()?)?;
             doc.relink(Path::new(&args[2]))?;
-            doc.stabilize(options, || false)?;
+            let steady = doc.stabilize(options, || false)?;
             let motion = doc.session.experiment().camera_motion.as_ref().unwrap();
             println!(
                 "{}",
                 serde_json::json!({
                     "reference":motion.reference, "frames":motion.poses.len(),
-                    "registered":motion.poses.iter().flatten().count()
+                    "registered":motion.poses.iter().flatten().count(),
+                    "steady":steady
+                })
+            );
+            doc.save_as(Path::new(&args[4]), false)?;
+        }
+        #[cfg(target_os = "macos")]
+        "straighten" if args.len() == 5 => {
+            #[derive(serde::Deserialize)]
+            #[serde(default, deny_unknown_fields)]
+            #[derive(Default)]
+            struct Guides {
+                edges: Vec<tracker_lab::EdgeLine>,
+                lengths: Vec<tracker_engine::LengthGuide>,
+            }
+            let guides: Guides = serde_json::from_str(args[3].to_str().ok_or(USAGE)?)?;
+            let mut doc = Document::open(path()?)?;
+            doc.relink(Path::new(&args[2]))?;
+            for line in guides.edges {
+                doc.straighten(line)?;
+            }
+            for tracker_engine::LengthGuide { frame, a, b } in guides.lengths {
+                doc.session.edit(Edit::AddLength { frame, a, b })?;
+            }
+            println!(
+                "{}",
+                serde_json::json!({
+                    "calibration": doc.session.experiment().calibration,
+                    "agreement": doc.session.view_report()
                 })
             );
             doc.save_as(Path::new(&args[4]), false)?;
@@ -100,11 +130,11 @@ fn main() -> Result<(), Box<dyn Error>> {
             doc.save_as(Path::new(&args[4]), false)?;
             println!("{report}");
         }
-        "csv" | "analyze" | "fit" | "measurements" => {
+        "csv" | "analyze" | "fit" | "autofit" | "measurements" => {
             let measurements = command == "measurements";
             let as_csv = measurements && args.last().is_some_and(|s| s == "--csv");
             let args = &args[..args.len() - usize::from(as_csv)];
-            let id_index = if command == "fit" || measurements {
+            let id_index = if command == "fit" || command == "autofit" || measurements {
                 3
             } else {
                 2
@@ -134,6 +164,14 @@ fn main() -> Result<(), Box<dyn Error>> {
                 return Ok(());
             }
             let series = doc.session.mechanics(&ids)?;
+            if command == "autofit" {
+                let request = serde_json::from_str(args[2].to_str().ok_or(USAGE)?)?;
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&series.auto_fit(request)?)?
+                );
+                return Ok(());
+            }
             if command == "fit" {
                 let request = serde_json::from_str(args[2].to_str().ok_or(USAGE)?)?;
                 println!(

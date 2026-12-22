@@ -2,6 +2,7 @@
   import type { CurveFit, FitModel } from "../adapter/types";
   import { QUANTITY_MAP, type QuantityId } from "../plots/metrics";
   import type { LabSession } from "../state/store.svelte";
+  import { theme } from "../state/theme.svelte";
   import {
     curveFitEquationParts,
     fitTargetSymbol,
@@ -11,6 +12,9 @@
     studentAnalysisError,
     studentFitError,
   } from "../utils/format";
+
+  import { trackColor } from "../utils/palette";
+  import AutoFitTable from "./AutoFitTable.svelte";
 
   interface Props {
     doc: LabSession;
@@ -103,7 +107,17 @@
     };
   });
 
-  function setModel(mode: "off" | FitModel) {
+  const autoFits = $derived(
+    (doc.fitConfig.model === "Auto" ? doc.autoFits : [])
+      .filter((f) => f.fit.target === doc.fitConfig.target)
+      .map((fit) => ({ fit, color: autoFitSwatch(fit.key) }))
+  );
+
+  function autoFitSwatch(key: string): string {
+    return key === "system" ? "var(--text-primary)" : trackColor(Number(key), theme.resolvedDark);
+  }
+
+  function setModel(mode: "off" | FitModel | "Auto") {
     if (mode === "off") {
       doc.setFitConfig({ enabled: false });
     } else {
@@ -269,6 +283,15 @@
           <button
             type="button"
             class="seg-item"
+            title="Find rest, steady motion, pushes and collisions for every object shown"
+            aria-pressed={doc.fitConfig.enabled && doc.fitConfig.model === "Auto"}
+            onclick={() => setModel("Auto")}
+          >
+            Auto
+          </button>
+          <button
+            type="button"
+            class="seg-item"
             aria-pressed={doc.fitConfig.enabled && doc.fitConfig.model === "Linear"}
             onclick={() => setModel("Linear")}
           >
@@ -404,6 +427,10 @@
               >{targetSym.sub}</sub
             >{/if}(<span class="math">t</span>), then drag across the graph to pick the frames.
         </p>
+      {:else if autoFits.length > 0}
+        <div class="body auto-body">
+          <AutoFitTable fits={autoFits} onSeek={(frame) => doc.seekFrame(frame)} />
+        </div>
       {:else if doc.curveFitResult && hero}
         {@const fit = doc.curveFitResult}
         {#if compact}
@@ -684,6 +711,12 @@
   .body {
     margin: 0;
     padding: 0 12px 12px;
+  }
+
+  /* A long list of motions scrolls, so the graph keeps its height */
+  .auto-body {
+    max-height: 150px;
+    overflow-y: auto;
   }
 
   .fit-result {

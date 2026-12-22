@@ -2,6 +2,14 @@ import type { CurveFit, Fit, Sample } from "../adapter/types";
 import type { MeasurementSeriesRole, PointDetail, SigmaXY } from "../measure/measurements";
 import { formatWithSigma } from "../measure/uncertaintyFormat";
 import { evaluateCurveFit, evaluateFit, formatMinus } from "../utils/format";
+import {
+  autoFitColor,
+  autoFitLines,
+  evaluateAutoFit,
+  matchingAutoFits,
+  straddlesBreak,
+  type ObjectAutoFit,
+} from "./autoFit";
 import { readCanvasTheme, type CanvasTheme } from "../utils/palette";
 import type { QuantityDef } from "./metrics";
 import { drawInspectorOverlay, type InspectorCanvasOverlay } from "./overlayDraw";
@@ -47,6 +55,8 @@ export interface GraphRenderState {
   hoveredFrame: number | null;
   fit: Fit | null;
   curveFit?: CurveFit | null;
+  /** Automatic fits, one per object, each drawn over its own points. */
+  autoFits?: readonly ObjectAutoFit[] | null;
   fitRange: { first: number; last: number } | null;
   showResiduals: boolean;
   dragSelectX: { x0: number; x1: number } | null;
@@ -583,6 +593,13 @@ const MIN_TICK_SPACING = 16;
 const MIN_X_TICK_SPACING = 56;
 /** The x tick row starts this far below the plot, clear of the range bracket. */
 const X_TICK_OFFSET = 7;
+interface ResidualPoint {
+  frame: number;
+  t: number;
+  r: number;
+  color?: string;
+}
+
 /** Between the main plot and the residual strip: range bracket, then the strip's caption. */
 const RESIDUAL_GAP = 24;
 const MARKER_R = 3.5;
@@ -764,11 +781,26 @@ export class GraphRenderer {
       !activeCurveFit && s.fit !== null && s.quantity.fitAxis !== null && s.fit.axis === s.quantity.fitAxis
         ? s.fit
         : null;
-    const fitMatches = activeCurveFit !== null || legacyFit !== null;
+    const autoFits = matchingAutoFits(
+      s.autoFits,
+      s.quantity.fitTarget,
+      new Set(s.series.map(seriesObjectKey))
+    );
+    const oneCurve = activeCurveFit !== null || legacyFit !== null;
+    const fitMatches = oneCurve || autoFits.length > 0;
+    const autoInk = (key: string): string =>
+      autoFitColor(
+        s.series.find((x) => seriesObjectKey(x) === key)?.color ?? theme.ink,
+        theme.ink,
+        autoFits.length === 1 && legendSeries(s.series).length === 1
+      );
     const evalFit = (t: number): number =>
       activeCurveFit ? evaluateCurveFit(activeCurveFit, t) : evaluateFit(legacyFit!, t);
-    const fitRms = activeCurveFit ? activeCurveFit.rms : (legacyFit?.rms_m ?? 0);
-    const fitUnit = activeCurveFit ? activeCurveFit.unit : "m";
+    const fitRms = Math.max(
+      activeCurveFit ? activeCurveFit.rms : (legacyFit?.rms_m ?? 0),
+      ...autoFits.map((a) => a.fit.rms)
+    );
+    const fitUnit = activeCurveFit?.unit ?? autoFits[0]?.fit.unit ?? "m";
     const canShowResiduals = s.showResiduals && fitMatches && h >= 180;
     // Fit, residuals, range and cursor always use the original measurements
     const primarySamples = s.baseSamples ?? s.series[0]?.samples ?? [];
@@ -841,18 +873,34 @@ export class GraphRenderer {
     const yStep = yTicks.length >= 2 ? Math.abs(yTicks[1]! - yTicks[0]!) : 1;
 
     // Residuals (computed up front so their labels can share the left gutter)
-    const residuals: { frame: number; t: number; r: number }[] = [];
+    const residuals: ResidualPoint[] = [];
     let resBound = 0;
     let resTicks: number[] = [];
     if (canShowResiduals && fitMatches) {
       let maxAbs = 0;
-      for (const row of primarySamples) {
-        if (s.fitRange && (row.frame < s.fitRange.first || row.frame > s.fitRange.last)) continue;
-        const y = s.quantity.getY(row);
-        if (y === null || !Number.isFinite(y)) continue;
-        const r = y - evalFit(row.t_s);
-        residuals.push({ frame: row.frame, t: row.t_s, r });
-        if (Math.abs(r) > maxAbs) maxAbs = Math.abs(r);
+      const collect = (
+        rows: readonly Sample[],
+        predict: (row: Sample) => number | null,
+        color?: string
+      ) => {
+        for (const row of rows) {
+          if (s.fitRange && (row.frame < s.fitRange.first || row.frame > s.fitRange.last)) continue;
+          const y = s.quantity.getY(row);
+          if (y === null || !Number.isFinite(y)) continue;
+          const predicted = predict(row);
+          if (predicted === null) continue;
+          const r = y - predicted;
+          residuals.push({ frame: row.frame, t: row.t_s, r, color });
+          if (Math.abs(r) > maxAbs) maxAbs = Math.abs(r);
+        }
+      };
+      if (oneCurve) collect(primarySamples, (row) => evalFit(row.t_s));
+      for (const { key, fit } of autoFits) {
+        collect(
+          s.originalByObject?.get(key) ?? primarySamples,
+          (row) => (straddlesBreak(fit, row.frame) ? null : evaluateAutoFit(fit, row.t_s)),
+          autoFits.length > 1 ? autoInk(key) : undefined
+        );
       }
       // A nice symmetric bound (e.g. ±0.005) with a little headroom, never tighter than 2 × RMS
       resBound = niceCeil(Math.max(maxAbs * 1.08, fitRms * 2, 1e-6));
@@ -1094,7 +1142,7 @@ export class GraphRenderer {
     }
 
     // Fit curve over the fit range (clipped to visible x range when zoomed for smooth curves)
-    if (fitMatches) {
+    if (oneCurve) {
       let t0: number | null = null;
       let t1 = 0;
       for (const r of primarySamples) {
@@ -1173,6 +1221,31 @@ export class GraphRenderer {
       }
     }
     ctx.globalAlpha = 1;
+
+    // Automatic fits sit above the markers, which would hide a line through dense points
+    for (const { key, fit } of autoFits) {
+      const { curves, steps } = autoFitLines(fit, xMin, xMax);
+      const trace = (points: readonly { x: number; y: number }[]) => {
+        ctx.beginPath();
+        points.forEach((p, i) => (i === 0 ? ctx.moveTo(mapX(p.x), mapY(p.y)) : ctx.lineTo(mapX(p.x), mapY(p.y))));
+        ctx.stroke();
+      };
+      const ink = autoInk(key);
+      ctx.save();
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = theme.plotBg;
+      ctx.globalAlpha = 0.8;
+      ctx.lineWidth = 3.5;
+      curves.forEach(trace);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2;
+      curves.forEach(trace);
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([3, 3]);
+      steps.forEach(trace);
+      ctx.restore();
+    }
 
     // Hovered points (every series) as open rings; raw overlays get a small, faint one
     if (s.hoveredFrame !== null && s.hoveredFrame !== s.currentFrame) {
@@ -1986,7 +2059,7 @@ export class GraphRenderer {
       height: number;
       xMin: number;
       xMax: number;
-      residuals: { frame: number; t: number; r: number }[];
+      residuals: ResidualPoint[];
       /** Symmetric axis bound: the strip spans ±bound */
       bound: number;
       ticks: number[];
@@ -2029,39 +2102,46 @@ export class GraphRenderer {
       ctx.moveTo(px, zeroY);
       ctx.lineTo(px, py + (py > zeroY ? -r : r));
     };
-    let current: { px: number; py: number } | null = null;
-    ctx.strokeStyle = theme.inkSoft;
-    ctx.beginPath();
-    for (const item of residuals) {
-      const px = Math.round(mapX(item.t)) + 0.5;
-      const py = mapR(item.r);
-      if (item.frame === currentFrame) {
-        current = { px, py };
-        continue;
+    let current: { px: number; py: number } | null;
+    // Several automatic fits share the strip, each in its object's shade
+    for (const color of new Set(residuals.map((r) => r.color))) {
+      const own = residuals.filter((r) => r.color === color);
+      current = null;
+      ctx.globalAlpha = color ? 0.55 : 1;
+      ctx.strokeStyle = color ?? theme.inkSoft;
+      ctx.beginPath();
+      for (const item of own) {
+        const px = Math.round(mapX(item.t)) + 0.5;
+        const py = mapR(item.r);
+        if (item.frame === currentFrame) {
+          current = { px, py };
+          continue;
+        }
+        stem(px, py, RESIDUAL_DOT);
       }
-      stem(px, py, RESIDUAL_DOT);
-    }
-    ctx.stroke();
-    ctx.fillStyle = theme.inkSoft;
-    ctx.beginPath();
-    for (const item of residuals) {
-      if (item.frame === currentFrame) continue;
-      const px = Math.round(mapX(item.t)) + 0.5;
-      const py = mapR(item.r);
-      ctx.moveTo(px + RESIDUAL_DOT, py);
-      ctx.arc(px, py, RESIDUAL_DOT, 0, TAU);
-    }
-    ctx.fill();
-    if (current) {
-      const r = RESIDUAL_DOT + 0.5;
-      ctx.strokeStyle = theme.ink;
-      ctx.fillStyle = theme.ink;
-      ctx.beginPath();
-      stem(current.px, current.py, r);
       ctx.stroke();
+      ctx.fillStyle = color ?? theme.inkSoft;
       ctx.beginPath();
-      ctx.arc(current.px, current.py, r, 0, TAU);
+      for (const item of own) {
+        if (item.frame === currentFrame) continue;
+        const px = Math.round(mapX(item.t)) + 0.5;
+        const py = mapR(item.r);
+        ctx.moveTo(px + RESIDUAL_DOT, py);
+        ctx.arc(px, py, RESIDUAL_DOT, 0, TAU);
+      }
       ctx.fill();
+      ctx.globalAlpha = 1;
+      if (current) {
+        const r = RESIDUAL_DOT + 0.5;
+        ctx.strokeStyle = color ?? theme.ink;
+        ctx.fillStyle = color ?? theme.ink;
+        ctx.beginPath();
+        stem(current.px, current.py, r);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(current.px, current.py, r, 0, TAU);
+        ctx.fill();
+      }
     }
     ctx.restore();
 
@@ -2131,8 +2211,21 @@ export class GraphRenderer {
       const res = pt.yVal - evaluateFit(s.fit, pt.xVal);
       const value = Math.abs(res) < 1e-3 ? withMinus(res.toFixed(5)) : formatMinus(res, 4);
       rows.push({ sym: null, label: "Residual", value, unit: "m" });
+    } else {
+      const auto = this.autoResidual(s, pt, pt.xVal, pt.yVal);
+      if (auto) rows.push(auto);
     }
     this.drawTooltipBox(ctx, bounds, pt, title, rows);
+  }
+
+  private autoResidual(s: GraphRenderState, pt: HitPoint, t: number, y: number): TipRow | null {
+    const key = seriesObjectKey(pt.series);
+    const own = matchingAutoFits(s.autoFits, s.quantity.fitTarget, new Set([key]))[0];
+    const predicted = own ? evaluateAutoFit(own.fit, t) : null;
+    if (!own || predicted === null) return null;
+    const res = y - predicted;
+    const value = Math.abs(res) < 1e-3 ? withMinus(res.toFixed(5)) : formatMinus(res, 4);
+    return { sym: null, label: "Residual", value, unit: own.fit.unit };
   }
 
   /**
@@ -2180,7 +2273,7 @@ export class GraphRenderer {
       // The hovered object's own original measurements, as the plain readout uses its own value
       const objectKey = pt.series.id.replace(/:(raw|smoothed)$/, "");
       const own = s.originalByObject ? (s.originalByObject.get(objectKey) ?? null) : baseSamples;
-      if ((curveFit || fit) && own) {
+      if (own) {
         let original: number | null = null;
         for (const r of own) {
           if (r.frame === pt.frame) {
@@ -2189,6 +2282,10 @@ export class GraphRenderer {
           }
         }
         if (original !== null && Number.isFinite(original)) {
+          const auto = curveFit || fit ? null : this.autoResidual(s, pt, d.t_s, original);
+          if (auto) rows.push(auto);
+        }
+        if ((curveFit || fit) && original !== null && Number.isFinite(original)) {
           const res = original - (curveFit ? evaluateCurveFit(curveFit, d.t_s) : evaluateFit(fit!, d.t_s));
           const value = Math.abs(res) < 1e-3 ? withMinus(res.toFixed(5)) : formatMinus(res, 4);
           rows.push({ sym: null, label: "Residual", value, unit: curveFit ? curveFit.unit : "m" });

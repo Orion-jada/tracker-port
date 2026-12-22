@@ -63,7 +63,7 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
     const { id, url, command, json, file, pixels } = data;
     try {
       engine ??= await load(url);
-      if (command === "scan_begin" || command === "scan_frame" || command === "open_tracker") {
+      if (command === "scan_begin" || command === "scan_frame" || command === "open_tracker" || command === "lab_straighten") {
         if (!pixels) throw "Missing input bytes";
         const layout: Layout | undefined = command === "scan_frame" ? JSON.parse(json).layout : undefined;
         const size = layout ? layout.width * layout.height * 4 : pixels.byteLength;

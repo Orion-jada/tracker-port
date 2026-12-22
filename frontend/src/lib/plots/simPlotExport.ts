@@ -1,22 +1,24 @@
 /**
- * High-resolution PNG export for Simulation and Compare plots, capturing the
- * currently visible viewport using PlotRenderer on an offscreen 2× canvas.
+ * PNG export for Simulation and Compare plots, capturing the
+ * currently visible viewport using PlotRenderer on an offscreen canvas.
  */
+import { GRAPH_H, GRAPH_W, pngScale, type PngWidth } from "./pngSize";
 import { PlotRenderer, type PlotInput } from "../sim/plot/plotRenderer";
 
 export async function renderSimPlotPngBlob(
   input: PlotInput,
   title: string,
   subtitle: string,
-  width = 960,
-  height = 600,
-  scale = 2
+  pngWidth: PngWidth
 ): Promise<Blob> {
+  const width = GRAPH_W;
+  const height = GRAPH_H;
+  const scale = pngScale(pngWidth);
   const headerH = 56;
   const plotW = width;
   const plotH = height - headerH;
 
-  // Render the plot onto an offscreen canvas at 2× pixel density
+  // Render the plot onto an offscreen canvas at the chosen pixel density
   const plotCanvas = document.createElement("canvas");
   const prevDpr = window.devicePixelRatio;
   Object.defineProperty(window, "devicePixelRatio", {

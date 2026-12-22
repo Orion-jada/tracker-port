@@ -11,6 +11,19 @@ pub enum FitTarget {
     Omega,
 }
 
+impl FitTarget {
+    /// Units of the value, its slope and its curvature.
+    pub(crate) fn units(self) -> (&'static str, &'static str, &'static str) {
+        use FitTarget::*;
+        match self {
+            X | Y => ("m", "m/s", "m/s²"),
+            Vx | Vy => ("m/s", "m/s²", "m/s³"),
+            Angle => ("rad", "rad/s", "rad/s²"),
+            Omega => ("rad/s", "rad/s²", "rad/s³"),
+        }
+    }
+}
+
 #[derive(Debug, Copy, Clone, Deserialize, Serialize)]
 pub enum FitModel {
     Linear,
@@ -59,12 +72,7 @@ impl Mechanics {
             min_hz,
             max_hz,
         } = request;
-        let (unit, slope_unit, curvature_unit) = match target {
-            X | Y => ("m", "m/s", "m/s²"),
-            Vx | Vy => ("m/s", "m/s²", "m/s³"),
-            Angle => ("rad", "rad/s", "rad/s²"),
-            Omega => ("rad/s", "rad/s²", "rad/s³"),
-        };
+        let (unit, slope_unit, curvature_unit) = target.units();
         let data: Vec<_> = self
             .samples
             .iter()

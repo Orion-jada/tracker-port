@@ -23,7 +23,7 @@ function start(): Worker {
 export function call<T = unknown>(command: string, args: unknown, file?: File, pixels?: ArrayBuffer): Promise<T> {
   worker ??= start();
   const id = ++sequence;
-  const url = new URL(import.meta.env.DEV ? "/__sim-preview.wasm" : "engine.wasm?v=3", document.baseURI).href;
+  const url = new URL(import.meta.env.DEV ? "/__sim-preview.wasm" : "engine.wasm?v=4", document.baseURI).href;
   // Svelte state can contain proxies. Serialize before crossing the worker boundary.
   const json = JSON.stringify(args ?? {});
   return new Promise((resolve, reject) => {

@@ -62,6 +62,17 @@ if (fit.model === "Linear") console.log(fit.c1, fit.slope_unit);
 - RMS is in the target's units. R² is null for constant data. Standard errors assume equal, independent errors and exclude timing and calibration uncertainty. Differentiated points can share measurements, so report those standard errors as estimates conditional on the model. They are null with zero residual degrees of freedom.
 - `Sinusoidal` uses offset + amplitude × sin(omega_rad_s × u + phase_rad), referenced to the first valid sample. It returns frequency in Hz and period in seconds. Require eight valid samples spanning a cycle. Optional `min_hz` and `max_hz` narrow the search. The minimum must be at least 1/span and the maximum strictly below 0.5 divided by the longest gap between valid samples. Flag `at_search_limit` for review. On very long clips, narrow the frequency range or fit interval if the search exceeds the computation budget.
 
+### Automatic fits
+
+`{ type: "auto_fit", target, first, last }` describes the selected frames as a sequence of simple motions. Several `tracks` give one fit of their center of mass, so send one query per object to compare objects.
+
+- Each segment has a `motion`, its source frames, `start_s` and `end_s`, and an ordinary `fit` in the same format as `curve_fit`. Evaluate it only between the segment's times. Segments that meet share a time.
+- `motion` always describes the object itself. Constant acceleration is a quadratic `fit` for `X` and a linear one for `Vx`. Every target of the same axis is derived from one fit of the positions.
+- `jump` is the sudden change of velocity (angular velocity for `Angle` and `Omega`) at the start of a segment, or null when the motion continues smoothly or follows a long gap.
+- For `Vx`, `Vy` and `Omega`, RMS and R² leave out the first and last frame of each segment, whose finite differences mix two motions.
+- A standard error uses that segment's own marks, widened for errors that persist from frame to frame. It does not include calibration or timing. It is null when there are too few marks.
+- At least five marks are needed. Marks separated by more than 15 typical steps are described separately. Angles are separated at every missing mark.
+
 ### Native graph export
 
 Pass a flat array of bytes from `Array.from(new Uint8Array(await pngBlob.arrayBuffer()))` or `Array.from(new TextEncoder().encode(svg))`. The host accepts static PNG or self-contained SVG up to 16 MiB. Use a basename with the appropriate extension. Cancel returns false. The host checks the revision again after the dialog and writes atomically.
@@ -150,7 +161,7 @@ All accepted points share one undo step. When no points were added the revision 
 
 ## Camera compensation
 
-Start on a full frame, preferably the calibration frame. Provide a stationary textured region in that frame or omit it for automatic selection across the image. Request another frame to cancel. A cancelled scan returns null. Apply the returned snapshot once on success. The scan is a single revision with undo, redo, recovery and project persistence. The scan covers the full movie so changing clip boundaries or stride does not invalidate it.
+Start on a full frame, preferably the calibration frame. Omit `region` to follow the whole picture, which is the usual choice. Otherwise pass a stationary textured box in that frame, as wide as the motion and at its distance from the camera. Request another frame to cancel. A cancelled scan returns null. Apply the returned snapshot once on success. The scan is a single revision with undo, redo, recovery and project persistence. The scan covers the full movie so changing clip boundaries or stride does not invalidate it.
 
 ```ts
 const state = await lab("lab_stabilize", {
@@ -159,11 +170,31 @@ const state = await lab("lab_stabilize", {
 })
 ```
 
+- The reply also has `camera_steady`, the typical share of background details that moved together. Below 0.45 most of the area moved on its own, so suggest a different one. It is not an accuracy score. `camera_motion.region` keeps the box that was used.
 - `state.camera_motion` is absent when off. Use `lab_edit` with `{type:"clear_camera_motion"}` to switch it off. Existing marks remain unchanged.
 - `poses[frame]` maps **reference pixels to displayed pixels**. A pose applies a clockwise rotation in y-down image space, then a uniform scale, then translation. With c = cos(angle_rad), s = sin(angle_rad), use x′ = dx + scale × (c x − s y), y′ = dy + scale × (s x + c y).
 - A null pose leaves measurements blank. Show a warning and omit reference overlays on that frame. Fewer than 90% accepted frames rejects the whole scan. Suggest a stationary, high-detail region at the depth of the experiment.
 - The origin, axes, ruler and simulated overlay points are in reference coordinates. Apply the current display pose once to those overlays. The original movie and `Track.marks` already use image coordinates. Keep user placements in source pixels. Use the reference frame for ruler calibration. Direct `set_calibration` values must also be in reference coordinates.
 - Query results and CSV already include compensation. An experiment saved before this feature has no known calibration frame ID. Ask the user to select the original calibration frame or recalibrate there. A changed reference reinterprets the same calibration. Existing one-sigma estimates exclude uncertainty in the camera fit.
+
+## Lens and camera angle
+
+`calibration.view` maps the reference picture to a flat, square-on one. It is absent when off. The engine derives it from `state.view_guides`: traced edges and repeated lengths. A calibration must exist first.
+
+```ts
+const state = await lab("lab_straighten", {
+  session, revision: history.revision, display,
+  line: { frame: currentFrame, a: { x: 430, y: 1377 }, b: { x: 3780, y: 1326 } }
+})
+```
+
+- `lab_straighten` traces the real edge near `line` in the displayed full frame and refits. Add the same real length at another place with `lab_edit` and `{type:"add_length", frame, a, b}`, also with `display`. Remove guides with `remove_guide` or `clear_view`. Each call is one revision. A guide that cannot be used returns a sentence for the student and changes nothing.
+- Edges determine `k1` and `k2`. At least two lengths are needed for `tilt_x` and `tilt_y`.
+- To flatten a reference pixel: q = (p − center_px) / radius_px, r² = |q|², u = q (1 + k1 r² + k2 r⁴), flat = center_px + radius_px × u / (1 + tilt_x u.x + tilt_y u.y). Past the picture's corners the radial part continues along its tangent.
+- `origin_px`, the ruler, guides and marks stay in movie pixels. `pixels_per_meter` and `angle_rad` apply after flattening. `flattenPx`, `unflattenPx` and `worldToImagePx` in `frontend/src/lib/video/coords.ts` do this for overlays.
+- `state.view_report` has one entry per guide. Edges give their bend in pixels and lengths a signed fraction from their average, each before and after.
+- `set_calibration` and `calibrate` keep the current view. Setting the calibration to null removes it and its guides. Camera compensation refits it in the same revision.
+- Measurement uncertainty excludes the uncertainty of this fit.
 
 ## Measurement noise and uncertainty
 
@@ -183,7 +214,7 @@ Passing `measurements: {}` exports this view with defaults. Omitting the argumen
 
 | Option | Meaning |
 | --- | --- |
-| `window` | Maximum odd count of selected steps from 5 to 31, default 11. The fit uses actual experiment times, shifts away from suspected impacts and can shrink in pairs. |
+| `window` | For acceleration only: maximum odd count of selected steps from 5 to 31, default 11. The fit uses actual experiment times, shifts away from suspected impacts and can shrink in pairs. |
 | `position_sigma_px` | Positive standard deviation of each marked coordinate in full-resolution pixels. Omit for an estimate per track. A tracking match score is not a position uncertainty. |
 | `scale_sigma_fraction` | Relative standard uncertainty in the length conversion, e.g. 0.01 for 1%. Defaults to 0. Requires calibration when positive. |
 | `time_sigma_fraction` | Relative standard uncertainty of a common time scale. Defaults to 0. This excludes individual timestamp errors and incorrect speed ramps. |
@@ -191,9 +222,11 @@ Passing `measurements: {}` exports this view with defaults. Omitting the argumen
 
 Both derivative paths leave gaps at missing marks and segment boundaries. Each sample has `position`, `raw_velocity`, `raw_acceleration`, `velocity`, `acceleration`, and matching `position_sigma`, `velocity_sigma`, `acceleration_sigma` coordinate pairs. Draw error bars only for non-null uncertainties. Derivative uncertainty refers to the fitted result. Blank fields in the CSV have the same meaning as null values in the response.
 
+`status` and `window_used` describe the acceleration. `velocity_marks` is the number of marks behind the velocity. Whenever it is positive, show the velocity as an estimate, even at an `edge` or `poor_fit` row. Rows from older versions omit it, and `status` then covers both.
+
 | Status | Display |
 | --- | --- |
-| `fit` | Show estimated derivatives and the actual `window_used`. |
+| `fit` | Show the estimated acceleration and the actual `window_used`. |
 | `poor_fit` | Show the raw values and flag for review. The sample may be an impact candidate or lack a reliable fit. |
 | `edge` | Fewer than two neighbors on either side. Keep only available raw values. |
 | `unverified` | Insufficient information to estimate random noise. Keep raw values. A measured pixel uncertainty can enable filtering here. |
@@ -205,11 +238,13 @@ The automatic estimate measures short-term jitter using four consecutive marks a
 
 Each track reports `impact_frames` in source frame numbers. These are candidate changes in velocity. Pushes, camera movement and tracking errors can also trigger them. Within an uninterrupted run, a 15-step detector compares quadratic motion against that same motion plus a velocity jump at the central time. The added term must explain at least six times the larger of the noise estimate and the remaining residual scale. Closely spaced events may merge. When the instantaneous model fits poorly, the larger raw acceleration within one step is retained. Missing observations and manual breaks stop the detector.
 
-The filtered view preserves the raw reading at a candidate with no derivative error bars. It fits the neighboring arcs separately, excluding the candidate from both. The slope is evaluated at the sample's own time even for a shifted window. If the residual standard deviation on either axis exceeds three times the input noise, it tries two fewer points, down to five. Auto mode uses the larger of the track jitter and each fit's residual standard deviation for derivative uncertainty. An explicit pixel uncertainty uses the supplied value directly. The error bars assume the selected boundaries are correct.
+**Velocity.** Each axis is a quadratic whose acceleration may drift (an integrated Wiener process), seen through position errors that may repeat from step to step. A Kalman filter gives the likelihood of a drift rate and error correlation, with the unknown starting motion solved exactly. The estimate averages the plausible settings by likelihood, so its error bar includes that choice. If it clearly explains the marks better, the drift rate also varies along the clip, so a push does not make the coasting around it noisy. At each candidate in `impact_frames`, contacts of 1–15 steps compete with no contact at all. Velocity and acceleration may change freely during a contact, and similar lengths are blended. A mark more than eight noise scales from where its neighbors agree is ignored. Runs with fewer than five usable marks, or without a noise estimate, keep the method below. See `crates/engine/src/measurement/arc.rs`.
+
+**Acceleration.** The filtered view preserves the raw reading at a candidate with no error bar. It fits the neighboring arcs separately, excluding the candidate from both. The slope is evaluated at the sample's own time even for a shifted window. If the residual standard deviation on either axis exceeds three times the input noise, it tries two fewer points, down to five. Auto mode uses the larger of the track jitter and each fit's residual standard deviation for derivative uncertainty. An explicit pixel uncertainty uses the supplied value directly. The error bars assume the selected boundaries are correct.
 
 If jitter cannot be measured, a conservative screen uses the scale of rounding to a pixel (1/√12 px) to detect strong reversals. Only fits whose original window touches the event are attempted, with a half-pixel residual limit. All uncertainties stay null. Raw measurements, user marks, explicit breaks, and the standard analysis remain independent of automatic detection. The flagged sample is a finite-difference estimate over several frames. It cannot determine the instantaneous force in a collision.
 
-For an order-k derivative d, combine the independent localization, scale and clock terms in quadrature. The localization term is the norm of the least-squares derivative weights times the position noise in length units. The common terms are d times the fractional scale uncertainty and k × d times the fractional time uncertainty. For a raw position k = 0 and the localization gain is one. These are marginal, first-order one-sigma estimates. Nearby estimates share marks and systematics. Do not combine them as independent observations. Bias, perspective, motion blur, camera shake, axis or origin errors and model selection can all invalidate the assumptions.
+For acceleration, or any order-k derivative d from these fits, combine the independent localization, scale and clock terms in quadrature. The localization term is the norm of the least-squares derivative weights times the position noise in length units. The common terms are d times the fractional scale uncertainty and k × d times the fractional time uncertainty. For a raw position k = 0 and the localization gain is one. These are marginal, first-order one-sigma estimates. Nearby estimates share marks and systematics. Do not combine them as independent observations. Bias, perspective, motion blur, camera shake, axis or origin errors and model selection can all invalidate the assumptions.
 
 ## Scientific details
 

@@ -54,7 +54,10 @@ impl Worker {
             clip: e.clip,
             calibration: e.calibration,
             camera_motion: e.camera_motion.clone(),
+            camera_steady: None,
             ruler: e.ruler,
+            view_guides: e.view_guides.clone(),
+            view_report: self.doc.session.view_report(),
             tracks: e.tracks.clone(),
         }
     }

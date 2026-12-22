@@ -1,6 +1,7 @@
 import { getAdapter } from "../adapter";
 import type {
   Calibration,
+  CameraRegion,
   Clip,
   CurveFit,
   CurveRequest,
@@ -17,8 +18,11 @@ import type {
   RecoveryEntry,
   Snapshot,
   Track,
+  Version,
   VideoPlayback,
 } from "../adapter/types";
+import { shakeWarning } from "../tracking/shake";
+import { flatSpan } from "../video/coords";
 import {
   defaultMeasurementSettings,
   measurementRequestKey,
@@ -28,6 +32,8 @@ import {
   type MeasurementView,
   type UncertaintyStyle,
 } from "../measure/measurements";
+import { pngDimensions } from "../plots/pngSize";
+import type { ObjectAutoFit } from "../plots/autoFit";
 import type { QuantityId } from "../plots/metrics";
 import { QUANTITY_MAP } from "../plots/metrics";
 import { graphInspector } from "../plots/inspectorState.svelte";
@@ -58,7 +64,8 @@ export interface RulerDraft {
 export interface FitConfig {
   enabled: boolean;
   target: FitTarget;
-  model: FitModel;
+  /** "Auto" splits the frames into simple motions and fits every shown object. */
+  model: FitModel | "Auto";
   first: number | null;
   last: number | null;
   showResiduals: boolean;
@@ -185,6 +192,8 @@ export class LabSession {
     maxHz: null,
   });
   curveFitResult = $state<CurveFit | null>(null);
+  /** One automatic fit per plotted object (the "Auto" model). */
+  autoFits = $state<ObjectAutoFit[]>([]);
   fitError = $state<string | null>(null);
 
   intervalRange = $state<{ first: number; last: number } | null>(null);
@@ -492,13 +501,14 @@ export class LabSession {
         }
       }
       const spanPx = Math.min(w * 0.72, bestLen * cal.pixels_per_meter);
-      const effectiveLen = spanPx / cal.pixels_per_meter;
       const cx = Math.min(Math.max(w * 0.5, spanPx / 2 + 16), w - spanPx / 2 - 16);
       const cy = Math.min(h * 0.85, h - 24);
+      const a = { x: Math.max(8, cx - spanPx / 2), y: cy };
+      const b = { x: Math.min(w - 8, cx + spanPx / 2), y: cy };
       this.ruler = {
-        a: { x: Math.max(8, cx - spanPx / 2), y: cy },
-        b: { x: Math.min(w - 8, cx + spanPx / 2), y: cy },
-        length_m: Number(effectiveLen.toPrecision(4)),
+        a,
+        b,
+        length_m: Number((flatSpan(a, b, cal.view) / cal.pixels_per_meter).toPrecision(4)),
       };
     } else {
       this.ruler = {
@@ -794,16 +804,18 @@ export class LabSession {
    * Serialized edit runner ensuring monotonic revision checks and clean error recovery.
    */
   async commitEdit(edit: Edit, display?: number | null): Promise<boolean> {
+    return this.runEdit((version) =>
+      getAdapter().invoke("lab_edit", { ...version, edit, display: display ?? null })
+    );
+  }
+
+  private async runEdit(request: (version: Version) => Promise<Snapshot>): Promise<boolean> {
     let ok = false;
     const task = this.editQueue.then(async () => {
       try {
-        const nextSnapshot = await getAdapter().invoke("lab_edit", {
-          session: this.session,
-          revision: this.snapshot.history.revision,
-          edit,
-          display: display ?? null,
-        });
-        this.applySnapshot(nextSnapshot);
+        this.applySnapshot(
+          await request({ session: this.session, revision: this.snapshot.history.revision })
+        );
         ok = true;
       } catch (err) {
         const raw = typeof err === "string" ? err : String(err);
@@ -949,7 +961,7 @@ export class LabSession {
     }
 
     // Offline numerical update when video is not linked
-    const spanPx = Math.hypot(b.x - a.x, b.y - a.y);
+    const spanPx = flatSpan(a, b, existing?.view);
     if (spanPx <= 0 || lengthM <= 0 || !Number.isFinite(lengthM)) {
       this.notify("error", "Enter a positive ruler length and non-zero span.");
       return false;
@@ -962,6 +974,20 @@ export class LabSession {
         pixels_per_meter: spanPx / lengthM,
       },
     });
+  }
+
+  /** Trace the real edge under a drawn line. It should be straight, so its bend shows the lens. */
+  async addStraightEdge(a: Point, b: Point): Promise<boolean> {
+    const display = this.displayedRequestId;
+    if (!this.canCalibrateOnFrame || display === null) return false;
+    const line = { frame: this.currentFrame, a, b };
+    return this.runEdit((version) => getAdapter().invoke("lab_straighten", { ...version, display, line }));
+  }
+
+  /** The same real length at another place. How its size changes shows the camera's angle. */
+  async addSameLength(a: Point, b: Point): Promise<boolean> {
+    if (!this.canCalibrateOnFrame) return false;
+    return this.commitEdit({ type: "add_length", frame: this.currentFrame, a, b }, this.displayedRequestId);
   }
 
   async updateAxes(originPx: Point, angleRad: number): Promise<boolean> {
@@ -986,10 +1012,7 @@ export class LabSession {
       this.draftOriginPx = cal.origin_px;
       this.draftAngleRad = cal.angle_rad;
       // Keep visual ruler length synchronized with new pixels_per_meter
-      const spanPx = Math.hypot(
-        this.ruler.b.x - this.ruler.a.x,
-        this.ruler.b.y - this.ruler.a.y
-      );
+      const spanPx = flatSpan(this.ruler.a, this.ruler.b, this.snapshot.calibration?.view);
       if (spanPx > 1) {
         this.ruler = {
           ...this.ruler,
@@ -1300,27 +1323,32 @@ export class LabSession {
     }
   }
 
-  async toggleStabilization(): Promise<void> {
-    if (this.trackingActive || this.stabilizing) return;
-    if (this.snapshot.camera_motion) {
-      await this.commitEdit({type: "clear_camera_motion"});
-      return;
-    }
+  /**
+   * Follow the background, in one box or the whole picture. Replaces any earlier
+   * correction. "retry" means another area is worth trying.
+   */
+  async correctShake(region: CameraRegion | null): Promise<"done" | "retry" | "stopped"> {
+    if (this.trackingActive || this.stabilizing) return "stopped";
     await this.editQueue;
-    if (!this.canCalibrateOnFrame || this.displayedRequestId === null) return;
+    if (!this.canCalibrateOnFrame || this.displayedRequestId === null) return "stopped";
     this.stabilizing = true;
     try {
       const next = await getAdapter().invoke("lab_stabilize", {
         session: this.session, revision: this.snapshot.history.revision,
-        display: this.displayedRequestId, options: {reference: this.currentFrame}
+        display: this.displayedRequestId, options: { reference: this.currentFrame, region }
       });
-      if (next) {
-        this.applySnapshot(next);
-        this.notify("success", "Camera motion corrected in measurements. Check the scale on the reference frame.");
-      }
+      if (!next) return "stopped";
+      this.applySnapshot(next);
+      const warning = shakeWarning(next.camera_steady ?? 1, region, next.tracks);
+      this.notify(warning ? "warning" : "success", warning ?? "Camera shake corrected in the measurements.");
+      return warning ? "retry" : "done";
     } catch (err) {
-      if (err === "stale_frame") this.notify("info", "Camera scan cancelled.");
-      else this.notify("error", humanizeBackendError(err));
+      if (err === "stale_frame") {
+        this.notify("info", "Camera scan cancelled.");
+        return "stopped";
+      }
+      this.notify("error", humanizeBackendError(err));
+      return "retry";
     } finally {
       this.stabilizing = false;
     }
@@ -1602,7 +1630,7 @@ export class LabSession {
         this.tutorialActivity.exportedOrCopied = true;
         this.notify(
           "success",
-          format === "svg" ? "Saved vector graph SVG." : "Saved high-resolution graph PNG."
+          format === "svg" ? "Saved vector graph SVG." : `Saved graph PNG (${pngDimensions(bytes)}).`
         );
       }
       return saved;
@@ -1701,6 +1729,7 @@ export class LabSession {
       this.trackSeries = {};
       this.analysisError = null;
       this.curveFitResult = null;
+      this.autoFits = [];
       this.fitError = null;
       this.intervalResult = null;
       this.intervalError = null;
@@ -1760,12 +1789,52 @@ export class LabSession {
     await this.refreshFitAndInterval(seq, revision);
   }
 
+  /** Fit every object on the graph, each over its own marks. One bad object never hides the rest. */
+  private async refreshAutoFits(seq: number, revision: number): Promise<void> {
+    const name = (id: number) =>
+      this.snapshot.tracks.find((t) => t.id === id)?.name ?? `Object ${id}`;
+    const objects =
+      this.analysisScope === "system"
+        ? [{ key: "system", label: "System", tracks: this.activeQueryTrackIds }]
+        : (this.analysisScope === "compare" ? this.selectedTrackIds : [this.activeTrackId])
+            .filter((id) => this.snapshot.tracks.some((t) => t.id === id))
+            .map((id) => ({ key: String(id), label: name(id), tracks: [id] }));
+    const { target, first, last } = this.fitConfig;
+    let error: string | null = null;
+    const fits = await Promise.all(
+      objects.map(async ({ key, label, tracks }) => {
+        try {
+          const fit = await getAdapter().invoke("lab_query", {
+            session: this.session,
+            revision,
+            tracks,
+            query: {
+              type: "auto_fit",
+              target,
+              first: first ?? this.snapshot.clip.start,
+              last: last ?? this.snapshot.clip.end,
+            },
+          });
+          return { key, label, fit };
+        } catch (err) {
+          error ??= humanizeBackendError(err);
+          return null;
+        }
+      })
+    );
+    if (seq !== this.queryCounter || revision !== this.snapshot.history.revision) return;
+    this.autoFits = fits.filter((f) => f !== null);
+    this.curveFitResult = null;
+    this.fitError = this.autoFits.length === 0 ? error : null;
+  }
+
   async refreshFitAndInterval(existingSeq?: number, existingRev?: number): Promise<void> {
     const seq = existingSeq ?? ++this.queryCounter;
     const revision = existingRev ?? this.snapshot.history.revision;
 
     if (!this.snapshot.calibration || !this.primarySeries) {
       this.curveFitResult = null;
+      this.autoFits = [];
       this.fitError = null;
       this.intervalResult = null;
       this.intervalError = null;
@@ -1783,10 +1852,14 @@ export class LabSession {
     const adapter = getAdapter();
 
     // Generalized curve fit query (position, velocity, angle, omega; Linear, Quadratic, Sinusoidal)
-    if (this.fitConfig.enabled && fitFirst <= fitLast) {
+    const model = this.fitConfig.model;
+    if (this.fitConfig.enabled && model === "Auto") {
+      await this.refreshAutoFits(seq, revision);
+      if (seq !== this.queryCounter || revision !== this.snapshot.history.revision) return;
+    } else if (this.fitConfig.enabled && model !== "Auto" && fitFirst <= fitLast) {
       try {
         const request: CurveRequest =
-          this.fitConfig.model === "Sinusoidal"
+          model === "Sinusoidal"
             ? {
                 target: this.fitConfig.target,
                 model: "Sinusoidal",
@@ -1797,7 +1870,7 @@ export class LabSession {
               }
             : {
                 target: this.fitConfig.target,
-                model: this.fitConfig.model,
+                model,
                 first: fitFirst,
                 last: fitLast,
               };
@@ -1812,14 +1885,17 @@ export class LabSession {
         });
         if (seq !== this.queryCounter || revision !== this.snapshot.history.revision) return;
         this.curveFitResult = fit;
+        this.autoFits = [];
         this.fitError = null;
       } catch (err) {
         if (seq !== this.queryCounter || revision !== this.snapshot.history.revision) return;
         this.curveFitResult = null;
+        this.autoFits = [];
         this.fitError = humanizeBackendError(err);
       }
     } else {
       this.curveFitResult = null;
+      this.autoFits = [];
       this.fitError = null;
     }
 

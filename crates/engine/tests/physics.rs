@@ -53,6 +53,7 @@ fn irregular_sampling_and_rotated_axes() {
         origin_px: Point { x: 300., y: 300. },
         pixels_per_meter: 50.,
         angle_rad: std::f64::consts::FRAC_PI_2,
+        view: None,
     });
     for (frame, &t) in times.iter().enumerate() {
         let s = t as f64 / 1000.;

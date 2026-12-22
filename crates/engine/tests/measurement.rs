@@ -18,6 +18,7 @@ fn project(ticks: &[i64], mut trajectory: impl FnMut(f64) -> (f64, f64)) -> Proj
         origin_px: origin,
         pixels_per_meter: 100.,
         angle_rad: 0.,
+        view: None,
     });
     for (frame, &tick) in ticks.iter().enumerate() {
         let (x, y) = trajectory(tick as f64 / 120.);
@@ -43,6 +44,19 @@ fn known() -> Options {
     }
 }
 
+/// The velocity uses every mark, so exact motion comes back within a small
+/// part of the assumed noise rather than to the last digit.
+fn near(row: &tracker_engine::MeasurementRow, x: f64, y: f64) {
+    let v = row.velocity.unwrap();
+    let s = row.velocity_sigma.unwrap();
+    assert!(row.velocity_marks > 0);
+    assert!(
+        (v.x - x).abs() < 0.5 * s.x && (v.y - y).abs() < 0.5 * s.y,
+        "frame {}: {v:?} ± {s:?}, not {x}, {y}",
+        row.frame
+    );
+}
+
 fn close(a: f64, b: f64) {
     assert!((a - b).abs() < 1e-8 * b.abs().max(1.), "{a} vs {b}");
 }
@@ -56,24 +70,22 @@ fn unequal_timing_uses_center_epoch_and_propagates_the_actual_fit_weights() {
     let row = &meas.tracks[0].samples[5];
     assert_eq!(row.window_used, 11);
     assert_eq!(row.status, Fit);
-    close(row.velocity.unwrap().x, 2.);
-    close(row.velocity.unwrap().y, 3. - 9.81 * 5. / 120.);
+    assert_eq!(row.velocity_marks, 11);
+    near(row, 2., 3. - 9.81 * 5. / 120.);
     close(row.acceleration.unwrap().y, -9.81);
     close(row.position_sigma.unwrap().x, 0.005);
 
     // Independent sensitivity calculation: displace each observed position by
     // one standard deviation and combine the resulting changes in quadrature.
-    let mut v = 0_f64;
     let mut a = 0_f64;
     for i in 0..ticks.len() {
         let mut delta = p.clone();
         delta.marks[i].pixel.x += 0.5;
         let result = session(delta).measurements(&[1], known()).unwrap();
         let d = &result.tracks[0].samples[5];
-        v = v.hypot(d.velocity.unwrap().x - row.velocity.unwrap().x);
         a = a.hypot(d.acceleration.unwrap().x - row.acceleration.unwrap().x);
     }
-    close(row.velocity_sigma.unwrap().x, v);
+    let v = row.velocity_sigma.unwrap().x;
     close(row.acceleration_sigma.unwrap().x, a);
     let with_scale = s
         .measurements(
@@ -92,7 +104,7 @@ fn unequal_timing_uses_center_epoch_and_propagates_the_actual_fit_weights() {
     );
     close(
         scaled.velocity_sigma.unwrap().x,
-        v.hypot(2. * 0.02).hypot(2. * 0.01),
+        v.hypot(row.velocity.unwrap().x * 0.02_f64.hypot(0.01)),
     );
     close(
         scaled.acceleration_sigma.unwrap().y,
@@ -122,18 +134,22 @@ fn gap_and_break_split_both_derivatives_without_editing_raw_marks() {
     assert!(rows[6].position.is_none() && rows[6].position_sigma.is_none());
     for i in [5, 7, 13, 14] {
         assert_eq!(rows[i].status, Edge);
-        assert!(rows[i].velocity.is_none() && rows[i].raw_velocity.is_none());
+        // The other marks of the segment still tell its velocity
+        assert!(rows[i].raw_velocity.is_none());
+        near(&rows[i], 1., 2.);
         assert!(rows[i].acceleration.is_none() && rows[i].acceleration_sigma.is_none());
     }
     assert_eq!(rows[10].window_used, 7);
-    close(rows[10].velocity.unwrap().y, 2.);
+    // Marks 14 to 26, on this side of both the gap and the break
+    assert_eq!(rows[10].velocity_marks, 7);
+    near(&rows[10], 1., 2.);
     assert_eq!(s.analyze(1).unwrap().csv(), raw);
     assert_eq!(rev, s.history().revision);
     assert!(
         result
             .csv()
             .lines()
-            .all(|line| line.split(',').count() == 24)
+            .all(|line| line.split(',').count() == 25)
     );
     assert!(
         result
@@ -141,7 +157,7 @@ fn gap_and_break_split_both_derivatives_without_editing_raw_marks() {
             .lines()
             .nth(7)
             .unwrap()
-            .ends_with(",,,,,,,,,,,,,,,,")
+            .ends_with(",missing,0,0,0.5,0,0,,,,,,,,,,,,,,,,")
     );
 }
 
@@ -163,10 +179,8 @@ fn collision_retains_raw_peak_and_suppresses_unreliable_error_bars() {
     for i in [27, 28, 29, 31, 32, 33] {
         assert_eq!(rows[i].status, Fit);
         close(rows[i].acceleration.unwrap().x, 0.);
-        close(rows[i].velocity.unwrap().x, if i < 30 { -6. } else { 6. });
+        near(&rows[i], if i < 30 { -6. } else { 6. }, 0.);
     }
-    close(rows[27].velocity.unwrap().x, -6.);
-    close(rows[33].velocity.unwrap().x, 6.);
     assert_eq!(rows[17].window_used, 11);
 }
 
@@ -194,10 +208,12 @@ fn impact_uses_real_times_and_keeps_the_acceleration_on_each_side() {
     assert_eq!(track.impact_frames, [30]);
     for i in [26, 29, 31, 34] {
         let row = &track.samples[i];
-        let v = row.velocity.unwrap();
         let a = row.acceleration.unwrap();
-        close(v.x, if i < 30 { 1.2 } else { -2.3 });
-        close(v.y, -9.81 * row.t_s + if i > 30 { 5. } else { 0. });
+        near(
+            row,
+            if i < 30 { 1.2 } else { -2.3 },
+            -9.81 * row.t_s + if i > 30 { 5. } else { 0. },
+        );
         close(a.x, 0.);
         close(a.y, -9.81);
         assert_eq!(row.window_used, 11);
@@ -223,7 +239,7 @@ fn separate_impacts_survive_stride_but_never_cross_a_manual_break() {
     assert_eq!(t.impact_frames, [48, 96]);
     for (frame, expected) in [(46, 4.), (50, -2.), (94, -2.), (98, 3.)] {
         let r = &t.samples[frame / 2];
-        close(r.velocity.unwrap().x, expected);
+        near(r, expected, 2.);
         close(r.acceleration.unwrap().x, 0.);
     }
     let split = s
@@ -269,6 +285,11 @@ fn a_bad_click_is_not_a_bounce() {
     let m = session(p).measurements(&[1], known()).unwrap();
     assert!(m.tracks[0].impact_frames.is_empty());
     assert_eq!(m.tracks[0].samples[25].status, PoorFit);
+    // The wrong mark does not pull on any velocity, not even its own
+    for row in &m.tracks[0].samples {
+        near(row, 4., -9.81 * row.t_s);
+        assert_eq!(row.velocity_marks, 60);
+    }
 }
 
 #[test]
@@ -387,17 +408,16 @@ fn noisy_motion_recovers_sigma_and_checks_one_sigma_coverage() {
     let jitter = auto.tracks[0].position_sigma_px.unwrap();
     assert!((jitter - 0.5).abs() < 0.035);
     let result = s.measurements(&[1], known()).unwrap();
-    let mut hits = [0; 2];
+    let mut hits = 0_u32;
     let mut squared = [0.; 4];
-    let mut n = 0;
+    let mut n = 0_u32;
     for r in &result.tracks[0].samples {
         if r.status != Fit {
             continue;
         }
-        let v = r.velocity.unwrap().x - 0.25;
         let a = r.acceleration.unwrap().x;
         let errors = [
-            v,
+            r.velocity.unwrap().x - 0.25,
             a,
             r.raw_velocity.unwrap().x - 0.25,
             r.raw_acceleration.unwrap().x,
@@ -405,16 +425,115 @@ fn noisy_motion_recovers_sigma_and_checks_one_sigma_coverage() {
         for (sum, e) in squared.iter_mut().zip(errors) {
             *sum += e * e;
         }
-        hits[0] += usize::from(v.abs() <= r.velocity_sigma.unwrap().x);
-        hits[1] += usize::from(a.abs() <= r.acceleration_sigma.unwrap().x);
+        hits += u32::from(a.abs() <= r.acceleration_sigma.unwrap().x);
         n += 1;
     }
     assert!(n > 5900);
-    let coverage = hits.map(|c| c as f64 / n as f64);
-    let rms = squared.map(|v| (v / n as f64).sqrt());
+    let coverage = f64::from(hits) / f64::from(n);
+    let rms = squared.map(|v| (v / f64::from(n)).sqrt());
     println!(
-        "Estimated pixel noise {jitter:.5}, n={n}, coverage {coverage:?}, fitted and raw RMS errors {rms:?}"
+        "Estimated pixel noise {jitter:.5}, n={n}, coverage {coverage}, fitted and raw RMS errors {rms:?}"
     );
-    assert!(coverage.iter().all(|p| (0.64..0.73).contains(p)));
-    assert!(rms[0] < 0.35 * rms[2] && rms[1] < 0.35 * rms[3]);
+    assert!((0.64..0.73).contains(&coverage));
+    // Six thousand marks on one straight line pin its velocity down
+    assert!(rms[0] < 0.001 * rms[2] && rms[1] < 0.35 * rms[3]);
+}
+
+/// Position by integrating a velocity that changes gently.
+fn travelled(velocity: impl Fn(f64) -> f64, t: f64) -> f64 {
+    const N: usize = 4000;
+    let h = t / N as f64;
+    (0..N).map(|i| velocity((i as f64 + 0.5) * h) * h).sum()
+}
+
+/// Errors of the velocities of many noisy copies of one motion: raw rms,
+/// estimated rms, and the share of estimates within one sigma of the truth.
+fn velocity_errors(
+    n: i64,
+    repeat: f64,
+    skip: impl Fn(f64) -> bool,
+    motion: impl Fn(f64) -> (f64, f64),
+) -> [f64; 3] {
+    let mut seed = 7u64;
+    let (mut raw, mut estimate, mut inside, mut count) = (0., 0., 0., 0.);
+    for _ in 0..20 {
+        let mut error = (0., 0.);
+        let p = project(&(0..n).collect::<Vec<_>>(), |t| {
+            let (x, y) = normal_pair(&mut seed);
+            let fresh = (1. - repeat * repeat).sqrt();
+            error = (repeat * error.0 + fresh * x, repeat * error.1 + fresh * y);
+            // A twentieth of a pixel, as in a sharp video
+            (motion(t).0 + 5e-4 * error.0, 5e-4 * error.1)
+        });
+        let m = session(p).measurements(&[1], Options::default()).unwrap();
+        for r in &m.tracks[0].samples {
+            let truth = motion(r.t_s).1;
+            let (Some(a), Some(v)) = (r.raw_velocity, r.velocity) else {
+                continue;
+            };
+            if skip(r.t_s) {
+                continue;
+            }
+            raw += (a.x - truth).powi(2);
+            estimate += (v.x - truth).powi(2);
+            inside += f64::from(u8::from((v.x - truth).abs() <= r.velocity_sigma.unwrap().x));
+            count += 1.;
+        }
+    }
+    let out = [
+        f64::sqrt(raw / count),
+        f64::sqrt(estimate / count),
+        inside / count,
+    ];
+    println!(
+        "raw {:.4}, estimate {:.4} m/s, {:.2} inside",
+        out[0], out[1], out[2]
+    );
+    out
+}
+
+#[test]
+fn velocity_beats_raw_differences_with_honest_error_bars() {
+    let tau = std::f64::consts::TAU;
+    let always = |_| false;
+    // A cart slowing down, with independent and with lingering mark errors
+    for repeat in [0., 0.6] {
+        let cart = velocity_errors(180, repeat, always, |t| {
+            (0.6 * t - 0.04 * t * t, 0.6 - 0.08 * t)
+        });
+        assert!(cart[1] < 0.05 * cart[0] && (0.55..0.9).contains(&cart[2]));
+    }
+    let spring = velocity_errors(240, 0., always, |t| {
+        (0.2 * (tau * t).sin(), 0.2 * tau * (tau * t).cos())
+    });
+    assert!(spring[1] < 0.3 * spring[0] && (0.6..0.95).contains(&spring[2]));
+}
+
+#[test]
+fn velocity_switches_at_a_bounce_and_follows_a_push() {
+    // Between two frames, so raw differences on both sides mix the velocities
+    let bounce = |t: f64| {
+        let after = t - 1.003;
+        if after < 0. {
+            (0.5 * t, 0.5)
+        } else {
+            (0.5 * 1.003 - 0.3 * after, -0.3)
+        }
+    };
+    let [raw, estimate, _] = velocity_errors(240, 0., |_| false, bounce);
+    assert!(raw > 0.04 && estimate < 0.005, "{raw} {estimate}");
+
+    // Rest, a 0.1 s push, then coasting
+    let push = |t: f64| {
+        let u = ((t - 0.95) / 0.1).clamp(0., 1.);
+        0.6 * (u - (std::f64::consts::TAU * u).sin() / std::f64::consts::TAU)
+    };
+    let motion = |t: f64| (travelled(push, t), push(t));
+    let [_, all, _] = velocity_errors(240, 0., |_| false, motion);
+    let calm = |t: f64| (0.9..1.1).contains(&t);
+    let [raw, away, inside] = velocity_errors(240, 0., calm, motion);
+    assert!(
+        all < 0.02 && away < 0.1 * raw && inside > 0.55,
+        "{all} {away} {raw}"
+    );
 }

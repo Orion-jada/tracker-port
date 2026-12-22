@@ -20,6 +20,7 @@ import {
   MEASURE_STYLE,
   niceTicks,
   quantitySymbol,
+  seriesObjectKey,
   seriesPoints,
   seriesRole,
   sigmaKeyLabel,
@@ -30,7 +31,18 @@ import {
   styleKeyItems,
   uncertaintyMode,
 } from "./graphRenderer";
+import {
+  autoFitColor,
+  autoFitLines,
+  factParts,
+  jumpText,
+  matchingAutoFits,
+  MOTION_LABELS,
+  segmentFacts,
+  type ObjectAutoFit,
+} from "./autoFit";
 import type { QuantityDef } from "./metrics";
+import { GRAPH_H, GRAPH_W, pngScale, type PngWidth } from "./pngSize";
 import { isValidViewport, type ViewportBounds } from "./viewport";
 
 export interface GraphExportPayload {
@@ -40,6 +52,8 @@ export interface GraphExportPayload {
   series: PlotSeries[];
   fit: Fit | null;
   curveFit?: CurveFit | null;
+  /** Automatic fits, one per object, as on screen. */
+  autoFits?: readonly ObjectAutoFit[] | null;
   fitRange: { first: number; last: number } | null;
   /** Original measurements for the fit curve and range (see GraphRenderState.baseSamples). */
   baseSamples?: Sample[];
@@ -64,9 +78,9 @@ export interface GraphExportPayload {
   showMarkers?: boolean;
 }
 
-/** Export canvas size in CSS px (PNG renders at 2×). */
-const W = 960;
-const H = 600;
+/** Layout size. Saved PNGs use the same layout with more pixels. */
+const W = GRAPH_W;
+const H = GRAPH_H;
 
 // Publication palette: the light theme's ink, greys and hairlines on white.
 const INK = "#1d1d1f";
@@ -261,6 +275,47 @@ function styleKeySvg(
   return { markup: `<g class="style-key">${out.join("")}</g>`, left: cursor + itemGap };
 }
 
+const SUMMARY_LINE_H = 16;
+const SUMMARY_INDENT = 92;
+const MAX_SUMMARY_LINES = 8;
+
+function typesetFacts(text: string): string {
+  let lowered = false;
+  return factParts(text)
+    .map((p) => {
+      const back = lowered ? ` dy="-2.5"` : "";
+      lowered = p.sub !== undefined;
+      return p.sub
+        ? `<tspan font-family="${SERIF}" font-style="italic"${back}>${p.text}</tspan><tspan font-size="8.5" dy="2.5">${p.sub}</tspan>`
+        : `<tspan${back}>${escapeXml(p.text)}</tspan>`;
+    })
+    .join("");
+}
+
+/** Each object's motions as wrapped lines of text. A long list ends with what was left out. */
+function autoFitSummary(fits: readonly ObjectAutoFit[]): { name: string; text: string }[] {
+  const limit = Math.floor((W - 48 - 40 - SUMMARY_INDENT) / 5.6);
+  const perObject = Math.max(1, Math.floor(MAX_SUMMARY_LINES / Math.max(1, fits.length)));
+  return fits.slice(0, MAX_SUMMARY_LINES).flatMap(({ label, fit }) => {
+    const lines: string[] = [""];
+    let shown = 0;
+    for (const s of fit.segments) {
+      const jump = jumpText(s);
+      const facts = s.motion === "rest" ? "" : ` ${segmentFacts(s)}`;
+      const item = `${formatNum(s.start_s, 2)}–${formatNum(s.end_s, 2)} s: ${jump ? `${jump}, then ` : ""}${jump ? MOTION_LABELS[s.motion].toLowerCase() : MOTION_LABELS[s.motion]}${facts}`;
+      const last = lines[lines.length - 1]!;
+      const joined = last ? `${last}  ·  ${item}` : item;
+      if (joined.length <= limit || !last) lines[lines.length - 1] = joined;
+      else if (lines.length < perObject) lines.push(item);
+      else break;
+      shown += 1;
+    }
+    const left = fit.segments.length - shown;
+    if (left > 0) lines[lines.length - 1] += `  ·  ${left} more`;
+    return lines.map((text, i) => ({ name: i === 0 ? fitText(label, SUMMARY_INDENT - 8, NOTE_CHAR_W) : "", text }));
+  });
+}
+
 /**
  * Generates a crisp publication-ready vector SVG for AP Physics lab reports.
  */
@@ -272,7 +327,13 @@ export function buildGraphSvg(payload: GraphExportPayload): string {
       ? payload.curveFit
       : null;
   const fit = !curveFit && payload.fit && q.fitAxis === payload.fit.axis ? payload.fit : null;
-  const hasFit = curveFit !== null || fit !== null;
+  const autoFits =
+    curveFit || fit
+      ? []
+      : matchingAutoFits(payload.autoFits, q.fitTarget, new Set(payload.series.map(seriesObjectKey)));
+  const autoRows = autoFitSummary(autoFits);
+  const oneCurve = curveFit !== null || fit !== null;
+  const hasFit = oneCurve || autoFits.length > 0;
   const sigmaMode = uncertaintyMode(payload.uncertainty, timePlot);
   // Fit curve and range always use the original measurements, never smoothed values
   const base = payload.baseSamples ?? payload.series[0]?.samples ?? [];
@@ -350,7 +411,7 @@ export function buildGraphSvg(payload: GraphExportPayload): string {
     .filter((n) => n.length > 0)
     .slice(0, MAX_NOTES);
   const plotTop = 112 + notes.length * NOTE_LINE_H;
-  const footerH = hasFit ? 66 : 0;
+  const footerH = oneCurve ? 66 : autoRows.length > 0 ? 22 + autoRows.length * SUMMARY_LINE_H : 0;
   const plotBottom = H - 44 - footerH;
   const plotW = plotRight - plotLeft;
   const plotH = plotBottom - plotTop;
@@ -675,7 +736,7 @@ export function buildGraphSvg(payload: GraphExportPayload): string {
   parts.push(...bands, ...lines, ...bars);
 
   // Fit curve in ink over the fit range
-  if (hasFit) {
+  if (oneCurve) {
     let t0: number | null = null;
     let t1 = 0;
     for (const r of base) {
@@ -703,7 +764,36 @@ export function buildGraphSvg(payload: GraphExportPayload): string {
   }
 
   parts.push(markers.join(""));
+
+  // Automatic fits above the markers, with a light edge so they stay clear of dense points
+  for (const { key, fit: auto } of autoFits) {
+    const color = payload.series.find((s) => seriesObjectKey(s) === key)?.color ?? INK;
+    const ink = autoFitColor(color, INK, autoFits.length === 1 && legend.length <= 1);
+    const { curves, steps } = autoFitLines(auto, xMin, xMax);
+    const lines = curves.map(
+      (c) => `points="${c.map((p) => `${f1(mapX(p.x))},${f1(mapY(p.y))}`).join(" ")}"`
+    );
+    const style = `fill="none" stroke-linejoin="round" stroke-linecap="round"`;
+    for (const l of lines) parts.push(`<polyline ${style} stroke="#ffffff" stroke-opacity="0.8" stroke-width="3.5" ${l}/>`);
+    for (const l of lines) parts.push(`<polyline class="auto-fit" ${style} stroke="${ink}" stroke-width="2" ${l}/>`);
+    for (const [a, b] of steps) {
+      parts.push(
+        `<path d="M${f1(mapX(a.x))} ${f1(mapY(a.y))}V${f1(mapY(b.y))}" fill="none" stroke="${ink}" stroke-width="1.5" stroke-dasharray="3 3"/>`
+      );
+    }
+  }
   parts.push("</g>");
+
+  // Footer: what each automatic fit found
+  autoRows.forEach((row, i) => {
+    const y = H - 18 - (autoRows.length - 1 - i) * SUMMARY_LINE_H;
+    if (row.name) {
+      parts.push(`<text x="${marginX}" y="${y}" font-size="11" font-weight="600" fill="${INK}">${escapeXml(row.name)}</text>`);
+    }
+    parts.push(
+      `<text x="${marginX + SUMMARY_INDENT}" y="${y}" font-size="11" fill="${SECONDARY}">${typesetFacts(row.text)}</text>`
+    );
+  });
 
   // Footer: fit equation and key statistics
   if (curveFit) {
@@ -770,8 +860,13 @@ export function downloadGraphSvg(payload: GraphExportPayload): void {
   triggerDownload(blob, `${safeName}_${payload.quantity.id}.svg`);
 }
 
-export async function renderGraphPngBlob(payload: GraphExportPayload, scale = 2): Promise<Blob> {
-  const svg = buildGraphSvg(payload);
+export async function renderGraphPngBlob(payload: GraphExportPayload, width: PngWidth): Promise<Blob> {
+  const height = H * pngScale(width);
+  // Rasterize the vector graph at its final size, so nothing is enlarged from a smaller image
+  const svg = buildGraphSvg(payload).replace(
+    `width="${W}" height="${H}" viewBox`,
+    `width="${width}" height="${height}" viewBox`
+  );
   const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
   const url = URL.createObjectURL(svgBlob);
   try {
@@ -782,12 +877,11 @@ export async function renderGraphPngBlob(payload: GraphExportPayload, scale = 2)
       img.src = url;
     });
     const canvas = document.createElement("canvas");
-    canvas.width = W * scale;
-    canvas.height = H * scale;
+    canvas.width = width;
+    canvas.height = height;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas context unavailable");
-    ctx.scale(scale, scale);
-    ctx.drawImage(img, 0, 0, W, H);
+    ctx.drawImage(img, 0, 0, width, height);
     const png = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob((b) => resolve(b), "image/png")
     );
@@ -798,13 +892,13 @@ export async function renderGraphPngBlob(payload: GraphExportPayload, scale = 2)
   }
 }
 
-export async function downloadGraphPng(payload: GraphExportPayload): Promise<void> {
-  const blob = await renderGraphPngBlob(payload, 2);
+export async function downloadGraphPng(payload: GraphExportPayload, width: PngWidth): Promise<void> {
+  const blob = await renderGraphPngBlob(payload, width);
   const safeName = payload.experimentTitle.replace(/[^a-z0-9_-]+/gi, "_");
   triggerDownload(blob, `${safeName}_${payload.quantity.id}.png`);
 }
 
-export async function copyGraphPng(payload: GraphExportPayload): Promise<void> {
-  const blob = await renderGraphPngBlob(payload, 2);
+export async function copyGraphPng(payload: GraphExportPayload, width: PngWidth): Promise<void> {
+  const blob = await renderGraphPngBlob(payload, width);
   await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
 }

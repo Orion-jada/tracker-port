@@ -128,3 +128,18 @@ fn ruler_roundtrip_and_history_keep_scale_in_sync() {
     corrupt["experiment"]["ruler"]["length_m"] = 2.0.into();
     assert!(Document::decode(&serde_json::to_vec(&corrupt).unwrap()).is_err());
 }
+
+#[test]
+fn automatic_fit_uses_the_shared_query_format() {
+    let doc = Document::decode(include_bytes!("../../../research/ball-toss-input.json")).unwrap();
+    let query = serde_json::json!({"type": "auto_fit", "target": "Vy", "first": 2, "last": 12});
+    let query: tracker_lab::Query = serde_json::from_value(query).unwrap();
+    let fit = serde_json::to_value(query.run(&doc.session, &[1]).unwrap()).unwrap();
+    let [segment] = fit["segments"].as_array().unwrap().as_slice() else {
+        panic!("{fit}")
+    };
+    assert_eq!(segment["motion"], "constant_acceleration");
+    assert_eq!(segment["fit"]["model"], "Linear");
+    assert!((segment["fit"]["c1"].as_f64().unwrap() + 10.269).abs() < 0.001);
+    assert!(segment["jump"].is_null());
+}

@@ -40,7 +40,7 @@
     {
       id: "smoothed",
       label: "Smoothed",
-      tip: "Velocity and acceleration from local fits; positions stay the original marks",
+      tip: "Velocity from all the marks, acceleration from local fits; positions stay the original marks",
     },
     { id: "both", label: "Both", tip: "Smoothed values over the raw measurements" },
   ];

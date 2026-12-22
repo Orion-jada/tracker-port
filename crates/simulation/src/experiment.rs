@@ -23,19 +23,9 @@ pub fn world_to_pixel(world: Point, cal: &Calibration) -> Result<Point, SimError
             "world coordinate is non-finite".into(),
         ));
     }
-    let (sin, cos) = cal.angle_rad.sin_cos();
-    let dx = world.x * cos - world.y * sin;
-    let dy_up = world.x * sin + world.y * cos;
-    let p = Point {
-        x: cal.origin_px.x + dx * cal.pixels_per_meter,
-        y: cal.origin_px.y - dy_up * cal.pixels_per_meter,
-    };
-    if !p.x.is_finite() || !p.y.is_finite() {
-        return Err(SimError::NumericalInstability(
-            "projected pixel coordinate is non-finite".into(),
-        ));
-    }
-    Ok(p)
+    cal.pixel(world).map_err(|_| {
+        SimError::NumericalInstability("projected pixel coordinate is non-finite".into())
+    })
 }
 
 /// Ordinary least squares polynomial fit of degree 1 or 2 centered at `t_ref`.

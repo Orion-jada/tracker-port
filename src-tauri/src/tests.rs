@@ -570,6 +570,51 @@ fn mac_tutorial_end_to_end() {
             < 1e-9
     );
 
+    // This clip is drawn flat, so an exact correction leaves it alone.
+    let line = json!({"frame":5,"a":{"x":30.0,"y":437.0},"b":{"x":930.0,"y":433.0}});
+    let trace = |rev: u64, display: u32| {
+        invoke(
+            &win,
+            "lab_straighten",
+            json!({"session":session,"revision":rev,"display":display,"line":line}),
+        )
+    };
+    assert!(trace(rev, 9).is_err());
+    assert!(trace(rev + 1, 1).is_err());
+    let traced = trace(rev, 1).unwrap().deserialize::<Value>().unwrap();
+    rev = traced["history"]["revision"].as_u64().unwrap();
+    assert!(
+        traced["view_guides"]["edges"][0]["points"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|p| (p["y"].as_f64().unwrap() - 435.35).abs() < 0.5)
+    );
+    assert!(
+        traced["view_report"]["edges_px"][0]["after"]
+            .as_f64()
+            .unwrap()
+            < 0.3
+    );
+    let mut state = traced;
+    for x in [60.0, 640.0] {
+        state = edit(
+            &mut rev,
+            json!({"type":"add_length","frame":5,"a":{"x":x,"y":420.0},"b":{"x":x+200.0,"y":420.0}}),
+            Some(1),
+        );
+    }
+    let view = &state["calibration"]["view"];
+    for key in ["k1", "k2", "tilt_x", "tilt_y"] {
+        assert!(view[key].as_f64().unwrap().abs() < 0.005, "{view}");
+    }
+    state = edit(&mut rev, json!({"type":"clear_view"}), None);
+    assert!(state["calibration"].get("view").is_none() && state.get("view_guides").is_none());
+    for key in ["pixels_per_meter", "angle_rad"] {
+        let value = |s: &Value| s["calibration"][key].as_f64().unwrap();
+        assert!((value(&state) - value(&cal_state)).abs() < 1e-9);
+    }
+
     edit(
         &mut rev,
         json!({"type":"set_track","id":1,"name":"Orange Ball","mass_kg":0.25}),
@@ -900,12 +945,13 @@ fn mac_stabilize_and_reacquire() {
     block_on(host.get(session).unwrap().call(Some(1), |w| {
         let mut checks = 0;
         assert!(
-            !w.doc
+            w.doc
                 .stabilize(Default::default(), || {
                     checks += 1;
                     checks > 5
                 })
                 .map_err(message)?
+                .is_none()
         );
         assert!(w.doc.session.experiment().camera_motion.is_none());
         Ok(())
@@ -915,6 +961,8 @@ fn mac_stabilize_and_reacquire() {
     let poses = &stabilized["camera_motion"]["poses"];
     assert_eq!(poses.as_array().unwrap().len(), 36);
     assert_eq!(stabilized["history"]["revision"], 2);
+    assert!(stabilized["camera_steady"].as_f64().unwrap() > 0.5);
+    assert!(stabilized["camera_motion"].get("region").is_none());
     for i in 0..36 {
         let dx = [0., 4., 8., 4., -6., -9., -2.][i % 7];
         let dy = [0., -5., -7., 2., 6., 5.][i % 6];

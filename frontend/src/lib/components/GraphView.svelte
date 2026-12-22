@@ -12,7 +12,8 @@
   import { GraphRenderer } from "../plots/graphRenderer";
   import { graphInspector } from "../plots/inspectorState.svelte";
   import { QUANTITIES, QUANTITY_MAP, type QuantityId } from "../plots/metrics";
-  import { buildVideoExportPayload, buildVideoPlot, type VideoGraphPlot } from "../plots/videoPlotModel";
+  import { buildVideoExportPayload, buildVideoPlot, shownAutoFits, type VideoGraphPlot } from "../plots/videoPlotModel";
+  import { pngSizeLabel } from "../plots/pngSize";
   import { prefs } from "../state/prefs.svelte";
   import { workspace, type LabSession } from "../state/store.svelte";
   import { theme } from "../state/theme.svelte";
@@ -21,6 +22,7 @@
   import { trackColor } from "../utils/palette";
   import GraphInspectorModal from "./GraphInspectorModal.svelte";
   import Icons from "./Icons.svelte";
+  import PngSizeMenu from "./PngSizeMenu.svelte";
   import MeasurementControls from "./MeasurementControls.svelte";
   import MeasurementSettingsPopover from "./MeasurementSettingsPopover.svelte";
 
@@ -60,7 +62,7 @@
     { id: "vy_t", v: "v", sub: "y", arg: "t" },
     { id: "vx_t", v: "v", sub: "x", arg: "t" },
     { id: "ay_t", v: "a", sub: "y", arg: "t" },
-    { id: "y_x", v: "y", arg: "x" },
+    { id: "ax_t", v: "a", sub: "x", arg: "t" },
   ];
   const QUICK_QUANTITIES: QuantityId[] = QUICK.map((q) => q.id);
   const CATEGORIES = ["Kinematics", "Dynamics & Energy", "Rotation"] as const;
@@ -263,6 +265,7 @@
 
   /** The fit curve is drawn on this plot (it always comes from the original measurements). */
   function fitDrawnOn(p: VideoGraphPlot, fitShown: boolean): boolean {
+    if (fitShown && shownAutoFits(doc, p).length > 0) return true;
     const fit = doc.curveFitResult;
     return fitShown && fit !== null && p.quantity.fitTarget !== null && fit.target === p.quantity.fitTarget;
   }
@@ -322,6 +325,7 @@
         hoveredFrame: doc.hoveredFrame,
         fit: null,
         curveFit: fitShown ? doc.curveFitResult : null,
+        autoFits: fitShown ? shownAutoFits(doc, p) : null,
         fitRange: primaryRange(),
         showResiduals: fitShown && doc.fitConfig.showResiduals,
         dragSelectX:
@@ -372,6 +376,7 @@
     void doc.hoveredFrame;
     void doc.fitConfig;
     void doc.curveFitResult;
+    void doc.autoFits;
     void doc.inspectorTab;
     void primaryPlot;
     void secondaryPlot;
@@ -585,16 +590,16 @@
         }
       } else if (kind === "png") {
         if (workspace.isDesktop) {
-          const blob = await renderGraphPngBlob(payload, 2);
+          const blob = await renderGraphPngBlob(payload, prefs.pngWidth);
           const bytes = new Uint8Array(await blob.arrayBuffer());
           await doc.exportGraphImage("png", `${safeName}_${payload.quantity.id}.png`, bytes);
         } else {
-          await downloadGraphPng(payload);
+          await downloadGraphPng(payload, prefs.pngWidth);
           doc.tutorialActivity.exportedOrCopied = true;
-          workspace.notify("success", "Exported high-resolution graph PNG.");
+          workspace.notify("success", `Exported graph PNG (${pngSizeLabel(prefs.pngWidth)}).`);
         }
       } else {
-        await copyGraphPng(payload);
+        await copyGraphPng(payload, prefs.pngWidth);
         doc.tutorialActivity.exportedOrCopied = true;
         workspace.notify("success", "Copied graph image to clipboard.");
       }
@@ -855,7 +860,7 @@
                 onclick={() => void handleExport("png")}
               >
                 <Icons name="image" size={14} />
-                <span>Save PNG (2×)</span>
+                <span>Save PNG</span>
               </button>
               <button
                 type="button"
@@ -876,6 +881,8 @@
                 <Icons name="copy" size={14} />
                 <span>Copy image</span>
               </button>
+              <div class="menu-sep"></div>
+              <PngSizeMenu />
             </div>
           {/if}
         </div>

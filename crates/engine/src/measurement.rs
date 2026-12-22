@@ -4,6 +4,7 @@ use crate::{Calibration, Error, Point, Sample, Session, fit, project};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeSet, fmt::Write, ops::Range};
 
+mod arc;
 mod impact;
 
 const MAX_WINDOW: usize = 31;
@@ -73,7 +74,10 @@ pub struct MeasurementRow {
     pub position_sigma: Option<Point>,
     pub velocity_sigma: Option<Point>,
     pub acceleration_sigma: Option<Point>,
+    /// Marks behind the acceleration estimate, 0 when it is the raw value.
     pub window_used: usize,
+    /// Marks behind the velocity estimate, 0 when it is the raw value.
+    pub velocity_marks: usize,
     pub status: MeasurementStatus,
 }
 
@@ -117,6 +121,7 @@ impl Session {
             },
             pixels_per_meter: 1.,
             angle_rad: 0.,
+            view: None,
         });
         let mut seen = BTreeSet::new();
         let mut tracks = Vec::new();
@@ -148,13 +153,18 @@ impl Session {
                 fit::differentiate(segment)?;
                 let events = impact::detect(segment, detection_scale)?;
                 impact_frames.extend(events.iter().map(|&i| segment[i].frame));
+                let cuts = events.clone();
                 let mut boundaries = events.into_iter();
                 let mut arc = 0..boundaries.next().unwrap_or(segment.len());
-                for (i, row) in samples[range].iter_mut().enumerate() {
+                let rows = &mut samples[range];
+                for (i, row) in rows.iter_mut().enumerate() {
                     *row = estimate(segment, i, arc.clone(), sigma, pixel, &options)?;
                     if i == arc.end {
                         arc = i + 1..boundaries.next().unwrap_or(segment.len());
                     }
+                }
+                if let Some(sigma) = sigma {
+                    smooth(segment, rows, &cuts, sigma, &options)?;
                 }
             }
             tracks.push(TrackMeasurements {
@@ -258,6 +268,7 @@ impl From<&Sample> for MeasurementRow {
             velocity_sigma: None,
             acceleration_sigma: None,
             window_used: 0,
+            velocity_marks: 0,
             status: if raw.position_m.is_some() {
                 MeasurementStatus::Edge
             } else {
@@ -364,13 +375,99 @@ fn estimate(
     Ok(row)
 }
 
+/// Replace the velocities between two gaps by estimates that use all of the
+/// marks there. Accelerations keep their local fits.
+fn smooth(
+    segment: &[Sample],
+    rows: &mut [MeasurementRow],
+    impacts: &[usize],
+    sigma: f64,
+    opts: &MeasurementOptions,
+) -> Result<(), Error> {
+    let noise = arc::Noise {
+        sigma,
+        known: opts.position_sigma_px.is_some(),
+    };
+    let stray = stray(segment, sigma)?;
+    let used = segment.len() - stray.len();
+    if used < 5 {
+        return Ok(());
+    }
+    let t: Vec<_> = segment.iter().map(|s| s.t_s).collect();
+    let axes = [|p: Point| p.x, |p: Point| p.y].map(|get| {
+        let mark = |(i, s): (usize, &Sample)| {
+            let kept = stray.binary_search(&i).is_err();
+            s.position_m.filter(|_| kept).map(get)
+        };
+        segment.iter().enumerate().map(mark).collect::<Vec<_>>()
+    });
+    let mut contacts = vec![];
+    let mut doubts = vec![];
+    for (k, &i) in impacts.iter().enumerate() {
+        let start = if k > 0 { impacts[k - 1] + 1 } else { 0 };
+        let end = impacts.get(k + 1).copied().unwrap_or(segment.len());
+        let (contact, doubt) = arc::contact(&t, &axes, i, start..end, &noise);
+        contacts.extend(contact);
+        doubts.extend(doubt);
+    }
+    let axis = |k: usize| -> Result<_, Error> {
+        let mut out = arc::velocities(&t, &axes[k], &noise, &contacts)?;
+        for doubt in &doubts {
+            for (row, (shift, variance)) in out[doubt.start..].iter_mut().zip(&doubt.axes[k]) {
+                *row = (row.0 + shift, row.1.hypot(variance.sqrt()));
+            }
+        }
+        Ok(out)
+    };
+    let (x, y) = (axis(0)?, axis(1)?);
+    for ((row, x), y) in rows.iter_mut().zip(x).zip(y) {
+        let common = opts.scale_sigma_fraction.hypot(opts.time_sigma_fraction);
+        row.velocity = Some(Point { x: x.0, y: y.0 });
+        row.velocity_sigma = Some(Point {
+            x: x.1.hypot(common * x.0),
+            y: y.1.hypot(common * y.0),
+        });
+        row.velocity_marks = used;
+    }
+    Ok(())
+}
+
+/// Marks far from where their neighbors agree the object should be, such as a
+/// wrong click. A bounce differs because its neighbors disagree as well.
+fn stray(rows: &[Sample], sigma: f64) -> Result<Vec<usize>, Error> {
+    const SIDE: usize = 4;
+    let mut out: Vec<usize> = vec![];
+    for i in SIDE..rows.len().saturating_sub(SIDE) {
+        let center = rows[i].position_m.unwrap();
+        let mut offset = 0_f64;
+        let mut scatter = 0_f64;
+        for get in [|p: Point| p.x, |p: Point| p.y] {
+            let mut data = [(0., 0.); 2 * SIDE];
+            let around = rows[i - SIDE..i].iter().chain(&rows[i + 1..=i + SIDE]);
+            for (xy, s) in data.iter_mut().zip(around) {
+                *xy = (
+                    s.t_s - rows[i].t_s,
+                    get(s.position_m.unwrap()) - get(center),
+                );
+            }
+            let fit = fit::local_fit(&data)?;
+            offset = offset.hypot(fit.position);
+            scatter = scatter.max(fit.residual_sd);
+        }
+        if offset > 8. * sigma.max(scatter) && scatter < 3. * sigma {
+            out.push(i);
+        }
+    }
+    Ok(out)
+}
+
 impl Measurements {
     /// Raw and estimated derivatives side by side. Include the length unit
     /// in every column name so pixel-mode exports cannot be read as meters.
     pub fn csv(&self) -> String {
         let u = self.length_unit;
         let mut out = format!(
-            "track,frame,t_s,status,window_used,position_sigma_px,scale_sigma_fraction,time_sigma_fraction,x_{u},y_{u},raw_vx_{u}_s,raw_vy_{u}_s,raw_ax_{u}_s2,raw_ay_{u}_s2,vx_{u}_s,vy_{u}_s,ax_{u}_s2,ay_{u}_s2,sigma_x_{u},sigma_y_{u},sigma_vx_{u}_s,sigma_vy_{u}_s,sigma_ax_{u}_s2,sigma_ay_{u}_s2\n"
+            "track,frame,t_s,status,window_used,velocity_marks,position_sigma_px,scale_sigma_fraction,time_sigma_fraction,x_{u},y_{u},raw_vx_{u}_s,raw_vy_{u}_s,raw_ax_{u}_s2,raw_ay_{u}_s2,vx_{u}_s,vy_{u}_s,ax_{u}_s2,ay_{u}_s2,sigma_x_{u},sigma_y_{u},sigma_vx_{u}_s,sigma_vy_{u}_s,sigma_ax_{u}_s2,sigma_ay_{u}_s2\n"
         );
         for track in &self.tracks {
             let sigma = track
@@ -388,12 +485,13 @@ impl Measurements {
                 };
                 write!(
                     out,
-                    "{},{},{},{},{},{},{},{}",
+                    "{},{},{},{},{},{},{},{},{}",
                     track.track,
                     row.frame,
                     row.t_s,
                     status,
                     row.window_used,
+                    row.velocity_marks,
                     sigma,
                     self.options.scale_sigma_fraction,
                     self.options.time_sigma_fraction

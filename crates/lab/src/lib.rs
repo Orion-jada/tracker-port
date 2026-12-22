@@ -1,8 +1,10 @@
 //! Experiment documents and local media.
 mod camera;
 mod document;
+mod edge;
 mod query;
 pub use camera::{CameraOptions, CameraRegion, CameraScan};
+pub use edge::{EdgeLine, straighten};
 pub use query::{Data, Query};
 mod graph;
 mod timing;
@@ -31,6 +33,8 @@ pub enum Error {
     Archive(#[from] zip::result::ZipError),
     #[error("invalid or unsupported project: {0}")]
     Invalid(&'static str),
+    #[error("{0}")]
+    Guide(&'static str),
     #[error("select the original video matching this project's fingerprint and frame times")]
     Mismatch,
     #[error("relink the source video first")]

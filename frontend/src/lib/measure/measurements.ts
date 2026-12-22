@@ -235,9 +235,18 @@ export function sigmaValue(row: MeasurementRow, spec: MeasureSpec, axis = spec.a
   return v !== null && v > 0 ? v : null;
 }
 
-/** True when the derivative on this row is a filtered estimate (not a kept raw value). */
-export function isSmoothed(row: MeasurementRow): boolean {
-  return row.status === "fit";
+/**
+ * Status of one quantity on a row. Velocity uses every mark between two gaps, so it can
+ * be an estimate where the acceleration is not, as at an impact or near an edge.
+ */
+export function quantityStatus(row: MeasurementRow, kind: MeasureKind): MeasurementStatus {
+  if (kind === "velocity" && (row.velocity_marks ?? 0) > 0) return "fit";
+  return row.status;
+}
+
+/** How many marks the estimate of one quantity used, 0 when it is the raw value. */
+export function marksUsed(row: MeasurementRow, kind: MeasureKind): number {
+  return (kind === "velocity" && row.velocity_marks) || row.window_used;
 }
 
 /** Short status for hover readouts and tables. */
@@ -245,9 +254,9 @@ export function statusText(row: MeasurementRow, kind: MeasureKind = "velocity"):
   if (kind === "position") {
     return row.status === "missing" ? "No mark" : "Original mark";
   }
-  switch (row.status) {
+  switch (quantityStatus(row, kind)) {
     case "fit":
-      return `Smoothed · ${row.window_used}-point fit`;
+      return `Smoothed · ${marksUsed(row, kind)}-point fit`;
     case "poor_fit":
       return "Smoothing withheld · poor fit";
     case "edge":
@@ -261,10 +270,10 @@ export function statusText(row: MeasurementRow, kind: MeasureKind = "velocity"):
 
 /** One-line explanation of each status for tooltips. */
 export const STATUS_HELP: Record<MeasurementStatus, string> = {
-  fit: "A local quadratic fit over the window shown.",
+  fit: "The acceleration comes from a local quadratic fit over the window shown.",
   poor_fit:
-    "Every window failed the residual check, as near an impact. The raw value is kept for review.",
-  edge: "Fewer than two neighbors on one side, so only the raw value is available.",
+    "Every acceleration window failed the residual check, as near an impact. The raw value is kept for review.",
+  edge: "Fewer than two neighbors on one side, so the acceleration has no fit.",
   unverified:
     "Not enough information to estimate the random noise. Enter a measured pixel uncertainty to enable smoothing.",
   missing: "No mark on this frame.",
@@ -351,8 +360,8 @@ export function detailMap(rows: readonly MeasurementRow[], spec: MeasureSpec): M
       raw: rawValue(r, spec),
       estimate: estimateValue(r, spec),
       sigma: sigmaValue(r, spec),
-      status: r.status,
-      windowUsed: r.window_used,
+      status: quantityStatus(r, spec.kind),
+      windowUsed: marksUsed(r, spec.kind),
       kind: spec.kind,
     });
   }
@@ -364,7 +373,7 @@ export function heldRawFrames(rows: readonly MeasurementRow[], spec: MeasureSpec
   const out = new Set<number>();
   if (spec.kind === "position") return out;
   for (const r of rows) {
-    if (r.status !== "fit" && estimateValue(r, spec) !== null) out.add(r.frame);
+    if (quantityStatus(r, spec.kind) !== "fit" && estimateValue(r, spec) !== null) out.add(r.frame);
   }
   return out;
 }

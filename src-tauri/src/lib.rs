@@ -33,7 +33,14 @@ struct Snapshot {
     calibration: Option<Calibration>,
     #[serde(skip_serializing_if = "Option::is_none")]
     camera_motion: Option<tracker_engine::CameraMotion>,
+    /// Only in the reply to a finished scan.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    camera_steady: Option<f64>,
     ruler: Option<tracker_engine::Ruler>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    view_guides: Option<tracker_engine::ViewGuides>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    view_report: Option<tracker_engine::ViewReport>,
     tracks: Vec<Track>,
 }
 
@@ -133,7 +140,9 @@ async fn lab_edit(
     host.get(session)?
         .call(Some(revision), move |w| {
             match &edit {
-                Edit::Place { frame, .. } => w.confirm(display, Some(*frame))?,
+                Edit::Place { frame, .. } | Edit::AddLength { frame, .. } => {
+                    w.confirm(display, Some(*frame))?
+                }
                 Edit::Calibrate { .. } => {
                     w.confirm(display, None)?;
                     if let Some(motion) = &w.doc.session.experiment().camera_motion {
@@ -308,13 +317,34 @@ async fn lab_stabilize(
     handle
         .call(Some(revision), move |w| {
             w.confirm(Some(display), Some(options.reference))?;
-            let applied = w
+            let steady = w
                 .doc
                 .stabilize(options, || {
                     latest.load(std::sync::atomic::Ordering::Acquire) != display
                 })
                 .map_err(message)?;
-            Ok(applied.then(|| w.snapshot()))
+            Ok(steady.map(|share| Snapshot {
+                camera_steady: Some(share),
+                ..w.snapshot()
+            }))
+        })
+        .await
+}
+
+/// Trace the straight edge under a drawn line and refit the view, as one edit.
+#[tauri::command]
+async fn lab_straighten(
+    host: State<'_, Host>,
+    session: u32,
+    revision: u64,
+    display: u32,
+    line: tracker_lab::EdgeLine,
+) -> Result<Snapshot> {
+    host.get(session)?
+        .call(Some(revision), move |w| {
+            w.confirm(Some(display), Some(line.frame))?;
+            w.doc.straighten(line).map_err(message)?;
+            Ok(w.snapshot())
         })
         .await
 }
@@ -458,6 +488,7 @@ fn register<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> 
         lab_export,
         lab_relink,
         lab_stabilize,
+        lab_straighten,
         lab_track,
         lab_track_many,
         lab_close,

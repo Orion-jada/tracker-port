@@ -140,12 +140,18 @@ export function createBrowserAdapter(): HostAdapter {
       }
       case "lab_edit": {
         const {session, edit, display} = args as Args["lab_edit"];
-        if (edit.type === "place" || edit.type === "calibrate") {
+        if (edit.type === "place" || edit.type === "calibrate" || edit.type === "add_length") {
           const movie = movies.get(session);
           if (!movie) throw "Relink the original video first.";
-          movie.confirm(display, edit.type === "place" ? edit.frame : snapshots.get(session)?.camera_motion?.reference);
+          movie.confirm(display, edit.type !== "calibrate" ? edit.frame : snapshots.get(session)?.camera_motion?.reference);
         }
         return checkpoint(await call<Snapshot>(command, args));
+      }
+      case "lab_straighten": {
+        const req = args as Args["lab_straighten"];
+        const movie = movies.get(req.session);
+        if (!movie) throw "Relink the original video first.";
+        return checkpoint(await call<Snapshot>(command, req, undefined, movie.pixels(req.display, req.line.frame)));
       }
       case "lab_state": return remember(await call<Snapshot>(command, args));
       case "lab_close": {

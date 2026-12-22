@@ -7,6 +7,7 @@
     rawValue,
     sigmaValue,
     STATUS_HELP,
+    quantityStatus,
     statusText,
     trackRows,
     type LengthUnit,
@@ -254,10 +255,16 @@
         t_s: r.t_s,
         status: r.status,
         statusLabel: statusLabel(r),
-        statusTitle: `${statusText(r)}. ${STATUS_HELP[r.status]}`,
+        statusTitle: `Velocity: ${statusText(r)}. Acceleration: ${statusText(r, "acceleration")}. ${STATUS_HELP[r.status]}`,
         position: valueCell(rawValue(r, pos), sigmaValue(r, pos), d.pos, withSigma),
         vRaw: rawValue(r, vel),
-        velocity: valueCell(estimateValue(r, vel), sigmaValue(r, vel), d.vel, withSigma, held),
+        velocity: valueCell(
+          estimateValue(r, vel),
+          sigmaValue(r, vel),
+          d.vel,
+          withSigma,
+          quantityStatus(r, "velocity") === "fit" ? null : held
+        ),
         aRaw: rawValue(r, acc),
         acceleration: valueCell(estimateValue(r, acc), sigmaValue(r, acc), d.acc, withSigma, held),
       });

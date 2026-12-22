@@ -21,6 +21,9 @@ tempfile = "3"
 
 # The dev host converts millions of pixels per frame. Keep those loops and
 # marker searches optimized while retaining debug checks and symbols.
+[profile.dev.package.tracker-engine]
+opt-level = 3
+
 [profile.dev.package.tracker-simulation]
 opt-level = 3
 

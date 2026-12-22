@@ -44,6 +44,14 @@ try {
 
   await page.goto(origin.href);
   await button(/Ball Toss Data/).click();
+  await button(/^Auto$/).click();
+  await page.getByText(/^\s*Constant acceleration/).first().waitFor();
+  await button(/Export graph/).click();
+  await page.getByRole("menuitemradio", { name: "2880 × 1800" }).click();
+  const image = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Save PNG" }).click();
+  const png = readFileSync(await (await image).path());
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [2880, 1800]);
   await button(/Expand graph in Graph Inspector/).click();
   const inspector = page.getByRole("dialog", { name: /Graph Inspector/ });
   await inspector.getByLabel("Zoom in", { exact: true }).click();
@@ -124,6 +132,50 @@ try {
   assert.equal(project.experiment.tracks[0].marks.length, 4);
   assert.equal(project.experiment.media.timestamps.length, 60);
   assert.ok(project.experiment.calibration.pixels_per_meter > 0);
+  // Lens and angle: this clip is drawn flat, so tracing its ground line and
+  // repeating one length must leave the measurements almost unchanged.
+  await button(/^Jump to clip start$/).click();
+  await page.locator("canvas.stage-canvas[aria-busy=false]").waitFor();
+  await page.keyboard.press("c");
+  await button(/Lens & angle/).click();
+  const fit = Math.min((rect.width - 36) / 960, (rect.height - 36) / 540);
+  const drag = async (...points) => {
+    const [from, to] = points.map(([x, y]) =>
+      [rect.x + rect.width / 2 + (x - 480) * fit, rect.y + rect.height / 2 + (y - 270) * fit]);
+    await page.mouse.move(...from);
+    await page.mouse.down();
+    await page.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2);
+    await page.mouse.move(...to);
+    await page.mouse.up();
+  };
+  await drag([30, 438], [930, 433]);
+  await button("Edge 1").waitFor();
+  await button(/^Same length$/).click();
+  await drag([60, 400], [260, 400]);
+  await page.getByText(/in one more place/).waitFor();
+  await drag([640, 400], [840, 400]);
+  await page.getByText(/Mark a third/).waitFor();
+  await page.keyboard.press("Control+s");
+  const corrected = async () => JSON.parse(await page.evaluate(async () => {
+    const handle = await (await navigator.storage.getDirectory()).getFileHandle("test.json");
+    return (await handle.getFile()).text();
+  }));
+  // A read can land while the page is still replacing the file.
+  let lens = await corrected().catch(() => null);
+  for (let i = 0; !lens?.experiment.view_guides && i < 50; i++) {
+    await page.waitForTimeout(100);
+    lens = await corrected().catch(() => null);
+  }
+  assert.equal(lens.experiment.view_guides.lengths.length, 2);
+  const view = lens.experiment.calibration.view;
+  for (const v of [view.k1, view.k2, view.tilt_x, view.tilt_y]) assert.ok(Math.abs(v) < 0.02, JSON.stringify(view));
+  await button("Remove Length 2").click();
+  await button("Remove Length 2").waitFor({ state: "detached" });
+  await button(/^Clear$/).click();
+  await button("Edge 1").waitFor({ state: "detached" });
+  await button(/^Done$/).click();
+  await button(/^Lens & angle$/).waitFor();
+  console.log("Chrome traced a straight edge, matched two lengths, saved and cleared the correction.");
   // Relink a synthetic iPhone-style project. Its movie plays at 30 fps, while
   // intervals 10–50 represent a cart filmed at 120 fps. Check the timestamps
   // of the pictures that actually reach the stage, not just the playhead.
@@ -175,13 +227,29 @@ try {
   await page.getByText("Source video relinked.").first().waitFor();
   await page.locator("canvas.stage-canvas[aria-busy=false]").waitFor();
   assert.equal(await page.getByText(/Couldn't load this frame/).count(), 0);
-  await button(/Correct shake/).click();
-  await button(/Remove correction/).waitFor();
+  // One click follows the whole picture. A drawn box can replace it.
+  await button(/^Correct shake$/).click();
+  await button(/^Shake correction: on$/).click();
+  await page.getByText(/Choose what the shake correction follows/).waitFor();
+  const area = await stage.boundingBox();
+  const unit = Math.min((area.width - 36) / 960, (area.height - 36) / 540);
+  const place = (x, y) => [area.x + area.width / 2 + (x - 480) * unit, area.y + area.height / 2 + (y - 270) * unit];
+  await page.mouse.move(...place(20, 425));
+  await page.mouse.down();
+  await page.mouse.move(...place(500, 480));
+  await page.mouse.move(...place(940, 530));
+  await page.mouse.up();
+  await page.getByText(/Choose what the shake correction follows/).waitFor({ state: "detached" });
+  await button(/^Shake correction: on$/).click();
+  await button(/^Remove correction$/).click();
+  await button(/^Remove correction$/).waitFor({ state: "detached" });
+  await button(/^Use whole picture$/).click();
+  await button(/^Shake correction: on$/).waitFor();
   await page.reload();
   await button(/^Restore$/).click();
   await page.getByText("Video offline").first().waitFor();
   await pick(/Relink/, clip);
-  await button(/Remove correction/).waitFor();
+  await button(/^Shake correction: on$/).waitFor();
   await page.reload();
   await button(/Ball Toss Tutorial/).click();
   await page.locator(".guide-rail").waitFor();

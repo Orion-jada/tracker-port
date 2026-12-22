@@ -2,16 +2,8 @@
 //! previous pose guides the search only. Errors never accumulate frame to frame.
 use crate::{Error, Result, tracking::Template};
 use serde::Deserialize;
+pub use tracker_engine::CameraRegion;
 use tracker_engine::{CameraMotion, CameraPose, Point};
-
-#[derive(Clone, Copy, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CameraRegion {
-    pub x: u32,
-    pub y: u32,
-    pub width: u32,
-    pub height: u32,
-}
 
 #[derive(Clone, Copy, Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -54,16 +46,8 @@ impl Background {
             height,
         });
         let radius = (width.min(height) / 130).clamp(6, 16);
-        if r.x > width
-            || r.y > height
-            || r.width > width - r.x
-            || r.height > height - r.y
-            || r.width < 6 * radius
-            || r.height < 6 * radius
-        {
-            return Err(Error::Invalid(
-                "select a larger background region inside the frame",
-            ));
+        if !r.fits(width, height) || r.width < 6 * radius || r.height < 6 * radius {
+            return Err(Error::Guide("draw a larger box, inside the picture"));
         }
         let (w, h) = (width as usize, height as usize);
         let nx = (r.width / (2 * radius)).min(10);
@@ -101,8 +85,8 @@ impl Background {
             }
         }
         if anchors.len() < 6 {
-            return Err(Error::Invalid(
-                "choose a larger area with distinctive stationary details",
+            return Err(Error::Guide(
+                "there is too little detail to follow there. Choose a larger area with marks, edges or texture",
             ));
         }
         Ok(Self {
@@ -112,7 +96,8 @@ impl Background {
         })
     }
 
-    fn locate(&self, image: &[u8], previous: CameraPose, search: i32) -> Option<CameraPose> {
+    /// The camera's pose, and the share of background details that agree with it.
+    fn locate(&self, image: &[u8], previous: CameraPose, search: i32) -> Option<(CameraPose, f64)> {
         let matches: Vec<_> = self
             .anchors
             .iter()
@@ -126,7 +111,10 @@ impl Background {
         let needed = 5
             .max(self.anchors.len().div_ceil(5))
             .max(matches.len().div_ceil(2));
-        consensus(&matches, self.baseline, self.tolerance, needed)
+        let pose = consensus(&matches, self.baseline, self.tolerance, needed)?;
+        let limit = self.tolerance * self.tolerance;
+        let agree = matches.iter().filter(|&&m| residual(pose, m) <= limit);
+        Some((pose, agree.count() as f64 / self.anchors.len() as f64))
     }
 }
 
@@ -243,11 +231,12 @@ fn consensus(
 #[cfg(target_os = "macos")]
 impl crate::Document {
     /// A successful scan is one undoable edit. Cancelling discards all work.
+    /// Returns the typical share of background details that moved together.
     pub fn stabilize(
         &mut self,
         opts: CameraOptions,
         mut cancelled: impl FnMut() -> bool,
-    ) -> Result<bool> {
+    ) -> Result<Option<f64>> {
         let media = &self.session.experiment().media;
         let reader = self.reader.as_mut().ok_or(Error::Offline)?;
         if opts.reference >= media.timestamps.len() {
@@ -256,15 +245,16 @@ impl crate::Document {
         let mut scan = CameraScan::new(media, opts, reader.frame(opts.reference)?.bgra)?;
         while let Some(frame) = scan.next_frame() {
             if cancelled() {
-                return Ok(false);
+                return Ok(None);
             }
             scan.push(media, frame, reader.frame(frame)?.bgra)?;
         }
         if cancelled() {
-            return Ok(false);
+            return Ok(None);
         }
-        self.session.set_camera_motion(scan.finish()?)?;
-        Ok(true)
+        let (motion, steady) = scan.finish()?;
+        self.session.set_camera_motion(motion)?;
+        Ok(Some(steady))
     }
 }
 
@@ -276,6 +266,8 @@ pub struct CameraScan {
     previous: CameraPose,
     missed: usize,
     poses: Vec<Option<CameraPose>>,
+    region: Option<CameraRegion>,
+    agreement: Vec<f64>,
 }
 impl CameraScan {
     pub fn new(media: &tracker_engine::Media, opts: CameraOptions, image: &[u8]) -> Result<Self> {
@@ -292,6 +284,8 @@ impl CameraScan {
             previous: CameraPose::default(),
             missed: 0,
             poses: Vec::with_capacity(n),
+            region: opts.region,
+            agreement: Vec::with_capacity(n),
         })
     }
     pub fn next_frame(&self) -> Option<usize> {
@@ -308,41 +302,53 @@ impl CameraScan {
         }
         crate::check_pixels(media, image)?;
         let pose = if frame == self.reference {
-            Some(CameraPose::default())
+            Some((CameraPose::default(), None))
         } else {
-            self.bg.locate(image, self.previous, 12).or_else(|| {
-                if self.missed.is_multiple_of(6) {
-                    self.bg
-                        .locate(image, self.previous, if frame == 0 { 96 } else { 48 })
-                } else {
-                    None
-                }
-            })
+            self.bg
+                .locate(image, self.previous, 12)
+                .or_else(|| {
+                    if self.missed.is_multiple_of(6) {
+                        self.bg
+                            .locate(image, self.previous, if frame == 0 { 96 } else { 48 })
+                    } else {
+                        None
+                    }
+                })
+                .map(|(pose, share)| (pose, Some(share)))
         };
-        if let Some(p) = pose {
+        if let Some((p, share)) = pose {
             self.previous = p;
+            self.agreement.extend(share);
             self.missed = 0;
         } else {
             self.missed += 1;
         }
-        self.poses.push(pose);
+        self.poses.push(pose.map(|(p, _)| p));
         Ok(())
     }
-    pub fn finish(self) -> Result<CameraMotion> {
+    /// The motion, and the typical share of background details that agree with
+    /// it. People and other moving things in the scanned area lower the share.
+    pub fn finish(self) -> Result<(CameraMotion, f64)> {
         if self.next_frame().is_some() {
             return Err(Error::Invalid("incomplete camera scan"));
         }
         let poses = self.poses;
         let n = self.n;
         if poses.iter().flatten().count() < n - n / 10 {
-            return Err(Error::Invalid(
-                "fewer than 90% of frames matched the background. Choose a textured stationary area near the experiment",
+            return Err(Error::Guide(
+                "the background could not be followed in enough frames. Draw a box around something textured that never moves, near the motion",
             ));
         }
-        Ok(CameraMotion {
+        let mut agreement = self.agreement;
+        let middle = agreement.len() / 2;
+        // At least two frames were scanned and matched, so this is never empty
+        let steady = *agreement.select_nth_unstable_by(middle, f64::total_cmp).1;
+        let motion = CameraMotion {
             reference: self.reference,
             poses,
-        })
+            region: self.region,
+        };
+        Ok((motion, steady))
     }
 }
 #[cfg(test)]

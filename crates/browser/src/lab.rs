@@ -128,6 +128,10 @@ impl Lab {
         if let Some(motion) = &e.camera_motion {
             value["camera_motion"] = json!(motion);
         }
+        if let Some(guides) = &e.view_guides {
+            value["view_guides"] = json!(guides);
+            value["view_report"] = json!(self.doc.session.view_report());
+        }
         value
     }
 
@@ -295,11 +299,11 @@ pub(super) fn dispatch(command: &str, args: &str) -> Result<String, String> {
                         encode(json!({"state":lab.snapshot(id),"runs":runs}))
                     }
                     Scan::Camera(pass) => {
-                        lab.doc
-                            .session
-                            .set_camera_motion(pass.finish().map_err(msg)?)
-                            .map_err(msg)?;
-                        encode(lab.snapshot(id))
+                        let (motion, steady) = pass.finish().map_err(msg)?;
+                        lab.doc.session.set_camera_motion(motion).map_err(msg)?;
+                        let mut state = lab.snapshot(id);
+                        state["camera_steady"] = json!(steady);
+                        encode(state)
                     }
                 }
             }
@@ -335,10 +339,29 @@ pub(super) fn dispatch(command: &str, args: &str) -> Result<String, String> {
                 }
                 let edit = decode::<Args>(args)?.edit;
                 // The video adapter checks request, frame and decode identity before dispatch.
-                if matches!(edit, Edit::Place { .. } | Edit::Calibrate { .. }) && !lab.linked {
+                if matches!(
+                    edit,
+                    Edit::Place { .. } | Edit::Calibrate { .. } | Edit::AddLength { .. }
+                ) && !lab.linked
+                {
                     return Err("Relink the original video first.".into());
                 }
                 lab.doc.session.edit(edit).map_err(msg)?;
+                encode(lab.snapshot(id))
+            }
+            "lab_straighten" => {
+                if !lab.linked {
+                    return Err("Relink the original video first.".into());
+                }
+                #[derive(Deserialize)]
+                struct Args {
+                    line: tracker_lab::EdgeLine,
+                }
+                let line = decode::<Args>(args)?.line;
+                BUFFER.with(|pixels| {
+                    tracker_lab::straighten(&mut lab.doc.session, &pixels.borrow(), line)
+                        .map_err(msg)
+                })?;
                 encode(lab.snapshot(id))
             }
             "lab_relink" => {

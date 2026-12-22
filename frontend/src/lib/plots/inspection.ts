@@ -12,6 +12,7 @@ import type { MeasurementStatus } from "../measure/measurements";
 import { formatSig, formatWithSigma } from "../measure/uncertaintyFormat";
 import type { PlotInput } from "../sim/plot/plotRenderer";
 import { evaluateCurveFit, evaluateFit, formatMinus } from "../utils/format";
+import { evaluateAutoFit, matchingAutoFits, type ObjectAutoFit } from "./autoFit";
 import type { PlotSeries } from "./graphRenderer";
 import { quantitySymbol, seriesObjectKey, seriesPoints, seriesRole } from "./graphRenderer";
 import type { QuantityDef } from "./metrics";
@@ -117,6 +118,7 @@ export function buildVideoInspectedPoints(opts: {
   rect: PlotRect;
   viewport: ViewportBounds;
   curveFit?: CurveFit | null;
+  autoFits?: readonly ObjectAutoFit[] | null;
   fit?: Fit | null;
   baseSamples?: readonly Sample[];
   originalByObject?: ReadonlyMap<string, readonly Sample[]>;
@@ -128,6 +130,7 @@ export function buildVideoInspectedPoints(opts: {
     rect,
     viewport,
     curveFit = null,
+    autoFits = null,
     fit = null,
     baseSamples,
     originalByObject,
@@ -172,6 +175,7 @@ export function buildVideoInspectedPoints(opts: {
     const cleanName = ser.label.replace(/ \(raw\)$/, "");
     const pts = seriesPoints(ser, quantity);
     const impactSet = impactFramesByObject?.get(objKey);
+    const autoFit = matchingAutoFits(autoFits, quantity.fitTarget, new Set([objKey]))[0]?.fit;
 
     pts.forEach((p, idx) => {
       const pointKey = `${objKey}:${p.frame}`;
@@ -194,13 +198,15 @@ export function buildVideoInspectedPoints(opts: {
       let fitY: number | null = null;
       let residual: number | null = null;
       let fitUnit: string | null = null;
-      if (timePlot && (activeCurveFit || legacyFit)) {
+      if (timePlot && (activeCurveFit || legacyFit || autoFit)) {
         const predicted = activeCurveFit
           ? evaluateCurveFit(activeCurveFit, p.t)
-          : evaluateFit(legacyFit!, p.t);
-        if (Number.isFinite(predicted)) {
+          : legacyFit
+            ? evaluateFit(legacyFit, p.t)
+            : evaluateAutoFit(autoFit!, p.t);
+        if (predicted !== null && Number.isFinite(predicted)) {
           fitY = predicted;
-          fitUnit = activeCurveFit ? activeCurveFit.unit : "m";
+          fitUnit = activeCurveFit?.unit ?? autoFit?.unit ?? "m";
           const origMap = ensureOriginalMap(objKey);
           const origY = origMap?.get(p.frame) ?? (role === "data" ? p.y : rawY);
           if (origY !== null && origY !== undefined && Number.isFinite(origY)) {

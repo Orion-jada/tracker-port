@@ -37,7 +37,8 @@ The top bar switches between three workspaces: **Video Analysis** (⌘1), **Simu
 - Save a JSON project before leaving. Keep the movie separately. Open the JSON to inspect data or choose **Relink** to select the matching video. Video work requires WebCodecs. When Chrome lacks native HEVC decoding, the app tries a local software decoder. Some profiles may fail or play slowly, especially at 4K. School policies may restrict downloads or file access. Check Downloads if the browser cannot confirm a save.
 - MP4, MOV, M4V and WebM support depends on the device. The preview limits video to 100,000 frames and 4K dimensions and project input to 16 MiB. Start with a short 720p or 1080p clip on lower-powered devices.
 - **Auto-track** follows up to 16 objects. Mark a distinctive spot on each object at the same starting frame, select the objects and click **Track**. Stop cancels the whole pass. Undo removes a completed batch. Check any gaps or low-confidence marks against the video.
-- **Correct shake** estimates motion from the stationary background. Use it on the frame where you set the ruler. It adjusts the measurements and leaves the original video intact. Check that a stationary point stays still. Choose **Remove correction** to revert.
+- **Correct shake** estimates motion from the stationary background. Use it on the frame where you set the ruler. It adjusts the measurements and leaves the original video intact. Check that a stationary point stays still. Click **Shake correction: on** to remove it or choose what it follows.
+- **Lens & angle**, inside Calibrate, corrects lens bend and a camera that was not square to the motion. See [Lens and camera angle](#lens-and-camera-angle).
 - **iPhone timing** indicates an estimated speed change in a supported export. Click it to inspect the slow interval. Otherwise the app uses the movie timestamps. A manual frame rate applies to the whole clip, so use it only for uniformly slowed footage. If the export lacks timing metadata, check the original recording.
 - **Slo-mo** is the default viewing speed for detected iPhone ramps and high-rate clips in Chrome. It follows the exported movie or plays native 120 or 240 fps footage at about 30 frames per second. It shows each selected frame, even if playback has to slow down. Choose **1×** to see the motion in real time. Both modes use the same experiment times for measurements and graphs.
 - **Open Project** can also read compatible point-mass measurements from a single Tracker .trk or .trz tab. Use the Mac app for embedded movies. Save imports as JSON.
@@ -72,7 +73,13 @@ For Simulations alone, build `npm --prefix frontend run sim:preview-wasm` once, 
 ## Several objects and measurement noise in the app
 
 - **Track several objects at once.** In the Track tool (T), open the objects chooser and select every object to follow, up to 16. Mark each one on the same full frame and press Track once. A single pass through the video follows all of them, and ⌘Z undoes the whole run. Radius, Search, Min match and End are shared, but any object can use custom values. The results panel on the video lists how many points each object gained and where it stopped: complete, at an existing mark, lost, or converged. Converged means two markers landed within one pixel of each other, usually because one object was marked twice. **Review** pauses on the stop frame with that object active, so one click re-marks it and Track continues from there.
-- **Raw, smoothed and ±1σ.** The graph header switches velocity and acceleration between **Raw**, **Smoothed** and **Both**. Raw values are the original finite differences. Smoothed values are local quadratic fits computed in Rust. Hollow points mark frames where Rust kept the raw value, as at an impact. **±1σ** draws one-standard-deviation estimates as bars or a band. They are estimates under a noise model, not guaranteed bounds. **Measurement settings** sets the window, Auto or Manual position noise, optional scale and clock uncertainty, and segment breaks at known collisions. Positions always show the original marks. Fits, intervals, energy, momentum and Compare keep using the original measurements. The Data Table's **Smoothed** group lists the same values. **Export with Smoothing & Uncertainty…** writes them to CSV. Without a distance calibration the view and export use px, px/s and px/s².
+- **Raw, smoothed and ±1σ.** The graph header switches velocity and acceleration between **Raw**, **Smoothed** and **Both**. Raw values are the original finite differences. Smoothed velocity uses every mark between gaps and works out from the marks how steady the motion is, how long each collision or push lasted, and which marks are stray clicks. It also gives a velocity on the first and last frames. Smoothed acceleration uses local quadratic fits. Hollow points mark frames where Rust kept the raw value, such as the acceleration at an impact. **±1σ** draws one-standard-deviation estimates as bars or a band. They are estimates under a noise model, not guaranteed bounds. **Measurement settings** sets the acceleration window, Auto or Manual position noise, optional scale and clock uncertainty, and segment breaks at known collisions. Positions always show the original marks. Fits, intervals, energy, momentum and Compare keep using the original measurements. The Data Table's **Smoothed** group lists the same values. **Export with Smoothing & Uncertainty…** writes them to CSV. Without a distance calibration the view and export use px, px/s and px/s².
+
+## Automatic curve fits and graph images
+
+- **Auto** in the Curve fit panel finds the most likely sequence of simple motions instead of forcing one curve through everything. It looks for rest, constant velocity, constant acceleration and oscillation, and fits every object shown on the graph. A sudden change in velocity, as in a collision, breaks the line with a dashed step and is listed with its size. A push that lasts several frames becomes its own short acceleration. Select a row in the list to go to its first frame, or choose a frame range to fit only part of the motion.
+- The fit always uses the original positions, so x(t) and vₓ(t) describe the same motion. It adds a stretch only when the marks clearly support it. Small or gradual changes hidden by tracking noise stay in one stretch. The ± values cover scatter in the marks, not calibration or timing. Check the residuals before drawing conclusions about a short push.
+- The graph's export menu saves an **SVG** or a **PNG** at 1920 × 1200, 2880 × 1800, 3840 × 2400 or 5760 × 3600 pixels. The choice also applies to **Copy image** and is remembered. An SVG stays sharp at any size.
 
 ## Try a lab without a video
 
@@ -83,11 +90,12 @@ cargo build --locked --release -p tracker-cli
 target/release/tracker-cli analyze research/ball-toss-tracked.json
 target/release/tracker-cli csv research/ball-toss-tracked.json 1
 target/release/tracker-cli fit research/ball-toss-input.json '{"target":"Vy","model":"Linear","first":2,"last":12}'
+target/release/tracker-cli autofit research/ball-toss-input.json '{"target":"Vy","first":2,"last":12}'
 ```
 
 The [example experiment](research/ball-toss-tracked.json) is a 0.2 kg ball with one starting mark and ten positions estimated from video. The vertical fit gives about −10.274 m/s². The [original marks](research/ball-toss-input.json) give about −10.269 m/s². See the [reference measurements](research/BASELINE.md) for provenance, test conditions and reader timings.
 
-The last command fits vertical velocity from the original marks. Its slope is −10.272 m/s² over nine valid velocities. For a spring or pendulum, choose `"model":"Sinusoidal"` with the relevant position or angle target and frame range. See [curve fitting](api/HANDOFF.md#curve-fitting) for units, sample requirements and limits.
+The `fit` command fits vertical velocity from the original marks. Its slope is −10.272 m/s² over nine valid velocities. The `autofit` command finds the kind of motion by itself. For a spring or pendulum, choose `"model":"Sinusoidal"` with the relevant position or angle target and frame range. See [curve fitting](api/HANDOFF.md#curve-fitting) for units, sample requirements and limits.
 
 ## Interactive Ball Toss Tutorial & synthetic video
 
@@ -152,20 +160,43 @@ After a temporary loss the tracker looks ahead through up to five missing steps.
 
 For a collision, give each track a mass and pass `1,2` as the final argument to `analyze` or `csv` to get system quantities. A single ID exports all measurement columns for that track. Omitting the ID from `csv` produces the original eight kinematics columns for the first track.
 
-**Smoothed** measurements automatically fit the approaches and departures separately around likely velocity jumps. The contact sample keeps its raw value, which depends on the video frame rate. For impulse, compare momentum on the two sides of contact. See the [collision and motion blur benchmarks](research/COLLISION_AND_BLUR.md) for performance and limitations.
+**Smoothed** measurements treat the motion before and after likely velocity jumps separately. During contact the velocity has a wide error bar, because a few marks cannot show how the push built up. The acceleration at contact keeps its raw value, which depends on the video frame rate. For impulse, compare momentum on the two sides of contact. See the [collision and motion blur benchmarks](research/COLLISION_AND_BLUR.md) for performance and limitations.
 
 ## Camera shake compensation
 
-The Mac backend can estimate horizontal and vertical shifts, small rotations and slight changes in magnification. Use the calibration frame as the reference. For a scene with students moving behind a lab bench, choose a textured stationary region near the plane of the experiment. The rectangle below is an example in upright source pixels. Omit `region` to search the entire frame.
+The Mac backend can estimate horizontal and vertical shifts, small rotations and slight changes in magnification. Use the calibration frame as the reference. **Correct shake** follows the whole picture. It ignores people as long as enough of the background holds still.
+
+If people fill most of the scene or the scan fails, click **Shake correction: on** and drag a box around something fixed. The app opens this step by itself when a scan looks doubtful. Make the box as wide as the motion. Choose something as far from the camera as the motion, such as the track with the table edge below it. When a camera moves a lot, a table front that is closer than the track shifts by a different amount. In one test clip that put a stationary cart off by 13 pixels.
+
+On the command line, `region` is the box in upright source pixels. Omit it to follow the whole picture.
 
 ```sh
-target/release/tracker-cli stabilize tracked.json "/path/to/clip.mov" '{"reference":0,"region":{"x":220,"y":1430,"width":2700,"height":328}}' corrected.json
+target/release/tracker-cli stabilize tracked.json "/path/to/clip.mov" '{"reference":0,"region":{"x":300,"y":1290,"width":3450,"height":540}}' corrected.json
 target/release/tracker-cli measurements corrected.json '{}' 1,2 --csv
 ```
 
 The corrected project retains the original video link and all source marks. Measurements, fits, simulation comparisons and CSV use the reference frame. The video pixels stay unchanged. Future searches predict in the reference frame and look for the object in each actual image. A failed background match leaves a measurement gap. If fewer than 90% of the source frames match, the operation fails without committing a correction. Use a different reference region or leave compensation off.
 
-This model assumes the tracked scene moves as one flat plane. It cannot correct general perspective changes, large zooms, rolling shutter or different depths moving by different amounts. Check the result on a stationary feature. The [Mac API](api/HANDOFF.md#camera-compensation) supports cancellation, undo, redo and removing the correction. Save a separate copy for older builds that predate the camera field.
+This model assumes the tracked scene moves as one flat plane. It cannot correct perspective changes during the clip, large zooms, rolling shutter or different depths moving by different amounts. Check the result on a stationary feature. The [Mac API](api/HANDOFF.md#camera-compensation) supports cancellation, undo, redo and removing the correction. Save a separate copy for older builds that predate the camera field.
+
+## Lens and camera angle
+
+A phone lens bends straight lines slightly. A camera that isn't square to the track makes objects look larger at the near end. One ruler scale then reads too fast on one side and too slow on the other. The correction works out both from things you know about the scene.
+
+1. Set the scale with **Calibrate**. If the camera moved, use **Correct shake** too.
+2. Choose **Lens & angle**, then **Straight edge**. Drag along an edge that is straight in real life and spans most of the picture, such as the track. The app follows the real edge near your line.
+3. Choose **Same length**. Drag across the same thing at both ends of the motion, such as a cart in two frames or two 20 cm sections of a ruler on the track. Use the same two points each time. Longer lengths give a better result.
+4. Mark a third length near the middle. Two lengths always come out equal, so the third is what checks the result.
+
+The panel lists each guide before and after. Edges show their remaining bend in pixels. Lengths show their difference from the average. Remove a guide that doesn't fit and draw it again. **Clear** removes the whole correction. Every step can be undone.
+
+An edge alone only fixes the lens. Without the lengths, the scale can still be uneven. Turn on **Grid** under Overlays to see the result: its lines should follow the track and other straight edges in the same plane.
+
+The video and marks stay as filmed. Graphs, tables, fits, CSV and Compare use corrected positions. This works for motion in one flat plane, such as along a track. Objects nearer to or farther from the camera than that plane keep an error in scale. Older builds cannot open a project that uses the correction.
+
+```sh
+target/release/tracker-cli straighten tracked.json "/path/to/clip.mov" '{"edges":[{"frame":0,"a":{"x":430,"y":1377},"b":{"x":3780,"y":1326}}],"lengths":[]}' corrected.json
+```
 
 ## Files and measurements
 

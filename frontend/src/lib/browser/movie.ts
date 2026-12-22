@@ -182,6 +182,13 @@ export class Movie {
     }
   }
 
+  /** Full-resolution pixels of the frame on screen. */
+  pixels(display: number, frame: number): ArrayBuffer {
+    this.confirm(display, frame);
+    const ctx = this.canvas.getContext("2d", { willReadFrequently: true })!;
+    return ctx.getImageData(0, 0, this.media.width, this.media.height).data.buffer as ArrayBuffer;
+  }
+
   confirm(display: number | null | undefined, frame?: number) {
     if (!this.displayed || this.displayed.request !== display ||
         (frame !== undefined && frame !== this.displayed.frame)) throw "stale_frame";

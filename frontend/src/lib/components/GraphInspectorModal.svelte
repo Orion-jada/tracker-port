@@ -45,7 +45,10 @@
   } from "../plots/inspectorState.svelte";
   import type { InspectorCanvasOverlay } from "../plots/overlayDraw";
   import { renderSimPlotPngBlob, triggerBlobDownload } from "../plots/simPlotExport";
-  import { buildVideoExportPayload, buildVideoPlot } from "../plots/videoPlotModel";
+  import { pngSizeLabel } from "../plots/pngSize";
+  import { prefs } from "../state/prefs.svelte";
+  import PngSizeMenu from "./PngSizeMenu.svelte";
+  import { buildVideoExportPayload, buildVideoPlot, shownAutoFits } from "../plots/videoPlotModel";
   import {
     boxZoomViewport,
     canvasToData,
@@ -429,6 +432,12 @@
   let cachedPoints: InspectedPoint[] = [];
   let cachedAllPoints: InspectedPoint[] = [];
 
+  const autoFits = $derived(
+    videoDoc && videoPlot && videoDoc.inspectorTab !== "interval"
+      ? shownAutoFits(videoDoc, videoPlot)
+      : []
+  );
+
   function rebuildPointCache(force = false): void {
     const rect = getPlotRect();
     const vp = getRenderedViewport();
@@ -440,7 +449,7 @@
     const seriesSig = videoPlot
       ? videoPlot.series.map((s) => `${s.id}:${s.samples.length}:${s.details?.size ?? 0}`).join(";")
       : "";
-    const sig = `${kind}|${rect.left},${rect.top},${rect.width},${rect.height}|${vp.xMin},${vp.xMax},${vp.yMin},${vp.yMax}|${videoDoc?.snapshot.history.revision ?? 0}|${videoDoc?.activeTrackId ?? ""}|${videoDoc?.analysisScope ?? ""}|${videoDoc?.selectedTrackIds.join(",") ?? ""}|${videoDoc?.measurementView ?? ""}|${videoDoc?.showUncertainty ?? false}|${videoDoc?.showImpactMarkers ?? false}|${videoPlot?.styleKey ?? ""}|${seriesSig}|${videoQuantityId ?? ""}|${simPlotInput?.dataVersion ?? 0}|${videoDoc?.curveFitResult?.rms ?? ""}`;
+    const sig = `${kind}|${rect.left},${rect.top},${rect.width},${rect.height}|${vp.xMin},${vp.xMax},${vp.yMin},${vp.yMax}|${videoDoc?.snapshot.history.revision ?? 0}|${videoDoc?.activeTrackId ?? ""}|${videoDoc?.analysisScope ?? ""}|${videoDoc?.selectedTrackIds.join(",") ?? ""}|${videoDoc?.measurementView ?? ""}|${videoDoc?.showUncertainty ?? false}|${videoDoc?.showImpactMarkers ?? false}|${videoPlot?.styleKey ?? ""}|${seriesSig}|${videoQuantityId ?? ""}|${simPlotInput?.dataVersion ?? 0}|${videoDoc?.curveFitResult?.rms ?? ""}|${autoFits.map((a) => `${a.key}:${a.fit.rms}`).join(",")}`;
     if (!force && sig === pointCacheSig) return;
     pointCacheSig = sig;
 
@@ -456,6 +465,7 @@
         rect,
         viewport: vp,
         curveFit: fitShown ? videoDoc.curveFitResult : null,
+        autoFits,
         fit: null,
         baseSamples: videoPlot.baseSamples,
         originalByObject: videoPlot.originalByObject,
@@ -579,8 +589,9 @@
         hoveredFrame: hoveredPoint?.frame ?? null,
         fit: null,
         curveFit: fitShown ? videoDoc.curveFitResult : null,
+        autoFits,
         fitRange,
-        showResiduals: fitShown && videoDoc.fitConfig.showResiduals,
+        showResiduals: (fitShown || autoFits.length > 0) && videoDoc.fitConfig.showResiduals,
         dragSelectX:
           activeDrag?.kind === "select-range"
             ? { x0: activeDrag.x0, x1: activeDrag.x1 }
@@ -652,6 +663,7 @@
     void videoDoc?.currentFrame;
     void videoDoc?.fitConfig;
     void videoDoc?.curveFitResult;
+    void autoFits;
     void videoDoc?.inspectorTab;
     void videoDoc?.showImpactMarkers;
     void viewport;
@@ -1460,15 +1472,15 @@
           }
         } else if (fmt === "png") {
           if (workspace.isDesktop) {
-            const blob = await renderGraphPngBlob(payload, 2);
+            const blob = await renderGraphPngBlob(payload, prefs.pngWidth);
             const bytes = new Uint8Array(await blob.arrayBuffer());
             await videoDoc.exportGraphImage("png", `${safeName}_${payload.quantity.id}.png`, bytes);
           } else {
-            await downloadGraphPng(payload);
-            workspace.notify("success", "Exported visible graph region as PNG.");
+            await downloadGraphPng(payload, prefs.pngWidth);
+            workspace.notify("success", `Exported visible graph region as PNG (${pngSizeLabel(prefs.pngWidth)}).`);
           }
         } else {
-          await copyGraphPng(payload);
+          await copyGraphPng(payload, prefs.pngWidth);
           workspace.notify("success", "Copied visible graph PNG to clipboard.");
         }
         return;
@@ -1479,9 +1491,7 @@
           { ...simPlotInput, viewport: visVp, showGrid, showMarkers },
           graphTitle,
           graphSubtitle,
-          960,
-          600,
-          2
+          prefs.pngWidth
         );
         const safeName = graphTitle.replace(/[^a-z0-9_-]+/gi, "_");
         if (fmt === "copy") {
@@ -1492,7 +1502,7 @@
           await compareDoc.lab.exportGraphImage("png", `${safeName}.png`, bytes);
         } else {
           triggerBlobDownload(blob, `${safeName}.png`);
-          workspace.notify("success", "Exported visible graph region as high-resolution PNG.");
+          workspace.notify("success", `Exported visible graph region as PNG (${pngSizeLabel(prefs.pngWidth)}).`);
         }
       }
     } catch (err) {
@@ -1837,7 +1847,7 @@
                 onclick={() => void handleExport("png")}
               >
                 <Icons name="image" size={14} />
-                <span>Save visible PNG (2×)</span>
+                <span>Save visible PNG</span>
               </button>
               {#if kind === "video"}
                 <button
@@ -1860,6 +1870,8 @@
                 <Icons name="copy" size={14} />
                 <span>Copy PNG</span>
               </button>
+              <div class="menu-sep"></div>
+              <PngSizeMenu />
             </div>
           {/if}
         </div>

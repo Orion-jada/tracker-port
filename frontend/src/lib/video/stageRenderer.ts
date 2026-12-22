@@ -1,10 +1,18 @@
-import type { Calibration, Clip, Mechanics, Media, Point, Track } from "../adapter/types";
+import type { Calibration, CameraRegion, Clip, Mechanics, Media, Point, Track, View, ViewGuides } from "../adapter/types";
 import type { ToolMode } from "../state/prefs.svelte";
 import type { AnalysisScope, FrameBufferSlot, RulerDraft, TrackingConfig } from "../state/store.svelte";
 import { resolvedSettings, type TrackingOverride } from "../tracking/batch";
 import { formatNum } from "../utils/format";
 import { readCanvasTheme, trackColor, type CanvasTheme } from "../utils/palette";
-import { computeViewport, isInsideMedia, type ViewportTransform } from "./coords";
+import {
+  axisDirsImage,
+  computeViewport,
+  flatSpan,
+  imageToCanvas,
+  isInsideMedia,
+  worldToImagePx,
+  type ViewportTransform,
+} from "./coords";
 
 export interface StageRenderState {
   media: Media;
@@ -50,6 +58,10 @@ export interface StageRenderState {
   dragMarkPreview: { trackId: number; frame: number; pixel: Point } | null;
   dragRulerPreview: { a: Point; b: Point } | null;
   dragAxesPreview: { origin_px: Point; angle_rad: number } | null;
+  /** Set while the lens and angle tool is open: its guides, and the line being drawn. */
+  /** The box the shake correction follows, while choosing it. */
+  shakeRegion?: { region: CameraRegion; drawing: boolean } | null;
+  viewGuides?: { guides: ViewGuides | null; preview: { a: Point; b: Point } | null } | null;
   /**
    * Extra drawing above the measured tracks, inside the media frame (the Compare
    * workspace draws the model's prediction here). Optional: the video workspace
@@ -225,25 +237,35 @@ export class StageRenderer {
     const effectiveAngle = s.dragAxesPreview?.angle_rad ?? s.calibration?.angle_rad ?? s.draftAngleRad;
 
     if (s.showGrid && s.calibration) {
-      this.drawMetricGrid(ctx, vp, effectiveOrigin, effectiveAngle, s.calibration.pixels_per_meter);
+      this.drawMetricGrid(
+        ctx,
+        vp,
+        effectiveOrigin,
+        effectiveAngle,
+        s.calibration.pixels_per_meter,
+        s.calibration.view
+      );
     }
 
     // 4. Coordinate axes
-    if (s.showAxes || s.tool === "axes") {
+    // Guides are drawn against the bare picture; nothing may cover the edge being traced
+    const bare = !!s.viewGuides;
+    if (!bare && (s.showAxes || s.tool === "axes")) {
       this.drawCoordinateAxes(
         ctx,
         vp,
         effectiveOrigin,
         effectiveAngle,
         s.calibration?.pixels_per_meter ?? null,
-        s.tool === "axes"
+        s.tool === "axes",
+        s.calibration?.view
       );
     }
 
     // 5. Trajectories, marks, vectors, and center of mass
-    this.drawTracks(ctx, vp, s);
+    if (!bare) this.drawTracks(ctx, vp, s);
 
-    if (s.analysisScope === "system" && s.calibration && s.primarySeries) {
+    if (!bare && s.analysisScope === "system" && s.calibration && s.primarySeries) {
       this.drawCenterOfMass(ctx, vp, s.calibration, s.primarySeries, s.currentFrame);
     }
 
@@ -259,7 +281,7 @@ export class StageRenderer {
     }
 
     // 7. Calibration ruler
-    if (s.showRuler || s.tool === "calibrate") {
+    if (!bare && (s.showRuler || s.tool === "calibrate")) {
       const a = s.dragRulerPreview?.a ?? s.ruler.a;
       const b = s.dragRulerPreview?.b ?? s.ruler.b;
       this.drawCalibrationRuler(
@@ -269,9 +291,13 @@ export class StageRenderer {
         b,
         s.ruler.length_m,
         s.calibration !== null,
-        s.tool === "calibrate"
+        s.tool === "calibrate",
+        s.calibration?.view
       );
     }
+
+    if (s.shakeRegion) this.drawShakeRegion(ctx, vp, s.shakeRegion.region, s.shakeRegion.drawing);
+    if (s.viewGuides) this.drawViewGuides(ctx, vp, s.viewGuides, s.currentFrame);
 
     if (!videoShown) this.drawOfflineCaption(ctx, vp, s);
 
@@ -379,7 +405,8 @@ export class StageRenderer {
     vp: ViewportTransform,
     originPx: Point,
     angleRad: number,
-    ppm: number
+    ppm: number,
+    view: View | undefined
   ): void {
     // Choose a clean meter spacing so grid lines are ~50–100 CSS px apart
     const pxPerMeterCss = ppm * vp.scale;
@@ -393,6 +420,10 @@ export class StageRenderer {
     }
     const step = spacingM * pxPerMeterCss;
     if (!(step > 0)) return;
+    if (view) {
+      this.drawBentGrid(ctx, vp, { origin_px: originPx, angle_rad: angleRad, pixels_per_meter: ppm, view }, spacingM);
+      return;
+    }
 
     const ox = vp.offsetX + originPx.x * vp.scale;
     const oy = vp.offsetY + originPx.y * vp.scale;
@@ -441,6 +472,37 @@ export class StageRenderer {
     ctx.stroke();
   }
 
+  /** Lines that are straight and evenly spaced in the scene, as the lens and angle show them. */
+  private drawBentGrid(ctx: CanvasRenderingContext2D, vp: ViewportTransform, cal: Calibration, spacingM: number): void {
+    const count = Math.min(160, Math.ceil(this.reachPx(vp, cal) / cal.pixels_per_meter / spacingM));
+    const pieces = 32;
+    ctx.strokeStyle = this.metricGrid;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = -count; i <= count; i++) {
+      if (i === 0) continue;
+      for (const vertical of [true, false]) {
+        for (let j = 0; j <= pieces; j++) {
+          const along = count * spacingM * ((2 * j) / pieces - 1);
+          const at = vertical ? { x: i * spacingM, y: along } : { x: along, y: i * spacingM };
+          const p = imageToCanvas(worldToImagePx(at, cal), vp);
+          if (j === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+      }
+    }
+    ctx.stroke();
+  }
+
+  /** Farthest picture corner from the origin, in flat pixels. */
+  private reachPx(vp: ViewportTransform, cal: Calibration): number {
+    const w = vp.drawWidth / vp.scale;
+    const h = vp.drawHeight / vp.scale;
+    return Math.max(
+      ...[[0, 0], [w, 0], [0, h], [w, h]].map(([x, y]) => flatSpan(cal.origin_px, { x: x!, y: y! }, cal.view))
+    );
+  }
+
   // ---------------------------------------------------------------------------
   // Coordinate axes
   // ---------------------------------------------------------------------------
@@ -451,16 +513,21 @@ export class StageRenderer {
     originPx: Point,
     angleRad: number,
     ppm: number | null,
-    interactive: boolean
+    interactive: boolean,
+    view: View | undefined
   ): void {
     const ox = vp.offsetX + originPx.x * vp.scale;
     const oy = vp.offsetY + originPx.y * vp.scale;
-    const cos = Math.cos(angleRad);
-    const sin = Math.sin(angleRad);
-    const xdx = cos;
-    const xdy = -sin;
-    const ydx = -sin;
-    const ydy = -cos;
+    const dirs = axisDirsImage(angleRad, view, originPx);
+    const xdx = dirs.x.x;
+    const xdy = dirs.x.y;
+    const ydx = dirs.y.x;
+    const ydy = dirs.y.y;
+    const cal = view && ppm !== null ? { origin_px: originPx, angle_rad: angleRad, pixels_per_meter: ppm, view } : null;
+    const trace = () =>
+      cal
+        ? this.pathBentAxes(ctx, vp, cal, gap, ticks)
+        : this.pathAxes(ctx, ox, oy, xdx, xdy, ydx, ydy, extent, gap, ticks);
     const extent = Math.hypot(vp.drawWidth, vp.drawHeight) * 1.4 + Math.hypot(vp.offsetX - ox, vp.offsetY - oy);
 
     const lw = interactive ? LINE_ACTIVE : LINE;
@@ -508,7 +575,7 @@ export class StageRenderer {
     ctx.strokeStyle = this.halo;
     ctx.fillStyle = this.halo;
     ctx.lineWidth = hw;
-    this.pathAxes(ctx, ox, oy, xdx, xdy, ydx, ydy, extent, gap, ticks);
+    trace();
     ctx.stroke();
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -537,7 +604,7 @@ export class StageRenderer {
     ctx.strokeStyle = this.ink;
     ctx.fillStyle = this.ink;
     ctx.lineWidth = lw;
-    this.pathAxes(ctx, ox, oy, xdx, xdy, ydx, ydy, extent, gap, ticks);
+    trace();
     ctx.stroke();
     ctx.beginPath();
     this.pathArrowhead(ctx, ox + xdx * arrowDist, oy + xdy * arrowDist, xdx, xdy, arrowSize);
@@ -619,6 +686,117 @@ export class StageRenderer {
     }
   }
 
+  /** `pathAxes` through the lens and angle, so a tick marks the same distance everywhere. */
+  private pathBentAxes(
+    ctx: CanvasRenderingContext2D,
+    vp: ViewportTransform,
+    cal: Calibration,
+    gap: number,
+    ticks: AxisTicks
+  ): void {
+    const unit = cal.pixels_per_meter * vp.scale;
+    const reach = this.reachPx(vp, cal) * vp.scale;
+    const pieces = 40;
+    ctx.beginPath();
+    for (const alongX of [true, false]) {
+      const at = (d: number) =>
+        imageToCanvas(worldToImagePx(alongX ? { x: d / unit, y: 0 } : { x: 0, y: d / unit }, cal), vp);
+      for (const side of [-1, 1]) {
+        for (let j = 0; j <= pieces; j++) {
+          const p = at(side * (gap + ((reach - gap) * j) / pieces));
+          if (j === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+      }
+      for (let k = -ticks.count; k <= ticks.count && ticks.step > 0; k++) {
+        const d = k * ticks.step;
+        const arrowClear = ticks.arrowSize / 2 + 3;
+        if (k === 0 || (d > 0 && Math.abs(d - ticks.arrowDist + ticks.arrowSize / 2) < arrowClear)) continue;
+        if (alongX && ticks.handleDist > 0 && Math.abs(d - ticks.handleDist) < 9) continue;
+        const p = at(d);
+        const q = at(d + 1);
+        const n = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+        const tx = (-(q.y - p.y) / n) * 3;
+        const ty = ((q.x - p.x) / n) * 3;
+        ctx.moveTo(p.x - tx, p.y - ty);
+        ctx.lineTo(p.x + tx, p.y + ty);
+      }
+    }
+  }
+
+  /** The picture outside the box fades, since the scan ignores it. */
+  private drawShakeRegion(ctx: CanvasRenderingContext2D, vp: ViewportTransform, r: CameraRegion, drawing: boolean): void {
+    const { x, y } = imageToCanvas(r, vp);
+    const w = r.width * vp.scale;
+    const h = r.height * vp.scale;
+    ctx.save();
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.beginPath();
+    ctx.rect(vp.offsetX, vp.offsetY, vp.drawWidth, vp.drawHeight);
+    ctx.rect(x, y, w, h);
+    ctx.fill("evenodd");
+    for (const halo of [true, false]) {
+      ctx.strokeStyle = halo ? this.halo : this.ink;
+      ctx.lineWidth = halo ? HALO : LINE;
+      ctx.setLineDash(drawing && !halo ? [5, 4] : []);
+      ctx.strokeRect(x, y, w, h);
+    }
+    ctx.restore();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Lens and angle guides
+  // ---------------------------------------------------------------------------
+
+  /** Traced edges and repeated lengths. Those from other frames stay visible but dimmed. */
+  private drawViewGuides(
+    ctx: CanvasRenderingContext2D,
+    vp: ViewportTransform,
+    { guides, preview }: NonNullable<StageRenderState["viewGuides"]>,
+    currentFrame: number
+  ): void {
+    const line = (points: Point[], caps: boolean, dashed: boolean) => {
+      const at = points.map((p) => imageToCanvas(p, vp));
+      const first = at[0]!;
+      const last = at[at.length - 1]!;
+      const n = Math.hypot(last.x - first.x, last.y - first.y) || 1;
+      const nx = (-(last.y - first.y) / n) * 6;
+      const ny = ((last.x - first.x) / n) * 6;
+      for (const halo of [true, false]) {
+        ctx.strokeStyle = halo ? this.halo : this.ink;
+        ctx.lineWidth = halo ? HALO : LINE;
+        ctx.setLineDash(dashed ? [5, 4] : []);
+        ctx.beginPath();
+        at.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.stroke();
+        ctx.setLineDash([]);
+        if (!caps) continue;
+        ctx.beginPath();
+        for (const p of [first, last]) {
+          ctx.moveTo(p.x - nx, p.y - ny);
+          ctx.lineTo(p.x + nx, p.y + ny);
+        }
+        ctx.stroke();
+      }
+      return { x: (first.x + last.x) / 2, y: Math.min(at[at.length >> 1]!.y, (first.y + last.y) / 2) - HUD_H };
+    };
+
+    ctx.save();
+    ctx.lineJoin = "round";
+    const all = [
+      ...(guides?.edges ?? []).map((g, i) => ({ frame: g.frame, points: g.points, caps: false, name: `Edge ${i + 1}` })),
+      ...(guides?.lengths ?? []).map((g, i) => ({ frame: g.frame, points: [g.a, g.b], caps: true, name: `Length ${i + 1}` })),
+    ];
+    for (const g of all) {
+      ctx.globalAlpha = g.frame === currentFrame ? 1 : 0.45;
+      const label = line(g.points, g.caps, false);
+      this.drawHudLabel(ctx, g.name, null, label.x, label.y);
+    }
+    ctx.globalAlpha = 1;
+    if (preview) line([preview.a, preview.b], true, true);
+    ctx.restore();
+  }
+
   /** Adds a closed arrowhead sub-path with its tip at (tx, ty) pointing along (dx, dy). */
   private pathArrowhead(
     ctx: CanvasRenderingContext2D,
@@ -648,7 +826,8 @@ export class StageRenderer {
     bPx: Point,
     lengthM: number,
     isCalibrated: boolean,
-    interactive: boolean
+    interactive: boolean,
+    view: View | undefined
   ): void {
     const ax = vp.offsetX + aPx.x * vp.scale;
     const ay = vp.offsetY + aPx.y * vp.scale;
@@ -731,7 +910,7 @@ export class StageRenderer {
     ctx.restore();
 
     // HUD readout off the midpoint, along the normal on the lower side
-    const spanPx = Math.hypot(bPx.x - aPx.x, bPx.y - aPx.y);
+    const spanPx = flatSpan(aPx, bPx, view);
     const primary = `${formatNum(lengthM, 3)} m`;
     const secondary = isCalibrated
       ? `${formatNum(spanPx / Math.max(1e-6, lengthM), 1)} px/m`
@@ -988,7 +1167,7 @@ export class StageRenderer {
 
       // Velocity & acceleration at the current frame (values from the backend)
       if (s.showVectors && s.calibration && hasCurrent) {
-        this.drawVectors(ctx, s, s.trackSeries[track.id], s.calibration, currentX, currentY, color);
+        this.drawVectors(ctx, vp, s, s.trackSeries[track.id], s.calibration, currentX, currentY, color);
       }
     }
 
@@ -1040,6 +1219,7 @@ export class StageRenderer {
 
   private drawVectors(
     ctx: CanvasRenderingContext2D,
+    vp: ViewportTransform,
     s: StageRenderState,
     mech: Mechanics | undefined,
     cal: Calibration,
@@ -1063,12 +1243,12 @@ export class StageRenderer {
     }
     if (!sample) return;
 
-    const cos = Math.cos(cal.angle_rad);
-    const sin = Math.sin(cal.angle_rad);
-    const xdx = cos;
-    const xdy = -sin;
-    const ydx = -sin;
-    const ydy = -cos;
+    const at = { x: (ox - vp.offsetX) / vp.scale, y: (oy - vp.offsetY) / vp.scale };
+    const dirs = axisDirsImage(cal.angle_rad, cal.view, at);
+    const xdx = dirs.x.x;
+    const xdy = dirs.x.y;
+    const ydx = dirs.y.x;
+    const ydy = dirs.y.y;
 
     if (sample.velocity_m_s) {
       const k = 72 / maxSpeed;
@@ -1146,13 +1326,6 @@ export class StageRenderer {
     series: Mechanics,
     currentFrame: number
   ): void {
-    const cos = Math.cos(cal.angle_rad);
-    const sin = Math.sin(cal.angle_rad);
-    const ppm = cal.pixels_per_meter;
-    // World meters → canvas (mirrors worldToImagePx without allocating)
-    const toX = (wx: number, wy: number) => vp.offsetX + (cal.origin_px.x + (wx * cos - wy * sin) * ppm) * vp.scale;
-    const toY = (wx: number, wy: number) => vp.offsetY + (cal.origin_px.y - (wx * sin + wy * cos) * ppm) * vp.scale;
-
     ctx.save();
     ctx.lineCap = "butt";
     ctx.lineJoin = "round";
@@ -1169,8 +1342,7 @@ export class StageRenderer {
         started = false;
         continue;
       }
-      const x = toX(p.x, p.y);
-      const y = toY(p.x, p.y);
+      const { x, y } = imageToCanvas(worldToImagePx(p, cal), vp);
       if (row.frame === currentFrame) {
         curX = x;
         curY = y;

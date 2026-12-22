@@ -102,7 +102,7 @@ impl Analysis {
     }
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct PolynomialFit {
     pub model: Model,
     pub count: usize,
@@ -246,6 +246,7 @@ pub(crate) fn remove_quadratic(data: &mut [(f64, f64)]) -> Result<(), Error> {
 }
 
 pub(crate) struct LocalFit {
+    pub position: f64,
     pub velocity: f64,
     pub acceleration: f64,
     pub velocity_gain: f64,
@@ -267,6 +268,7 @@ pub(crate) fn local_fit(data: &[(f64, f64)]) -> Result<LocalFit, Error> {
             (y - (a + d * (b + c * d))).powi(2)
         })
         .sum::<f64>();
+    let position = a - fit.reference * (b - c * fit.reference);
     let velocity = b - 2. * c * fit.reference;
     let acceleration = 2. * c;
     let mix = fit.mix - 2. * fit.reference / fit.span;
@@ -274,6 +276,7 @@ pub(crate) fn local_fit(data: &[(f64, f64)]) -> Result<LocalFit, Error> {
     let acceleration_gain = 2. / fit.qq.sqrt() / fit.span / fit.span;
     let residual_sd = (sse / (data.len() - 3) as f64).sqrt();
     if [
+        position,
         velocity,
         acceleration,
         velocity_gain,
@@ -286,6 +289,7 @@ pub(crate) fn local_fit(data: &[(f64, f64)]) -> Result<LocalFit, Error> {
         return Err(Error::Numeric);
     }
     Ok(LocalFit {
+        position,
         velocity,
         acceleration,
         velocity_gain,

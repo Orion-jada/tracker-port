@@ -21,6 +21,7 @@
     studentFitError,
   } from "../utils/format";
   import { trackColor } from "../utils/palette";
+  import AutoFitTable from "./AutoFitTable.svelte";
   import Icons from "./Icons.svelte";
 
   export interface SeriesToggleItem {
@@ -212,14 +213,24 @@
     { id: "both", label: "Both" },
   ];
 
-  const FIT_MODELS: { id: "off" | FitModel; label: string }[] = [
+  const FIT_MODELS: { id: "off" | "Auto" | FitModel; label: string }[] = [
     { id: "off", label: "Off" },
+    { id: "Auto", label: "Auto" },
     { id: "Linear", label: "Linear" },
     { id: "Quadratic", label: "Quad" },
     { id: "Sinusoidal", label: "Sine" },
   ];
 
-  function setFitModel(m: "off" | FitModel) {
+  const autoFits = $derived(
+    (fitApplies && videoDoc?.fitConfig.enabled && videoDoc.fitConfig.model === "Auto" ? videoDoc.autoFits : [])
+      .filter((f) => f.fit.target === videoQuantity?.fitTarget)
+      .map((fit) => ({
+        fit,
+        color: fit.key === "system" ? "var(--text-primary)" : trackColor(Number(fit.key), theme.resolvedDark),
+      }))
+  );
+
+  function setFitModel(m: "off" | "Auto" | FitModel) {
     if (!videoDoc || !videoQuantity?.fitTarget) return;
     if (m === "off") {
       videoDoc.setFitConfig({ enabled: false });
@@ -711,7 +722,11 @@
           />
         </label>
 
-        {#if activeFit}
+        {#if autoFits.length > 0}
+          <div class="fit-box">
+            <AutoFitTable fits={autoFits} onSeek={(frame) => videoDoc.seekFrame(frame)} />
+          </div>
+        {:else if activeFit}
           <div class="fit-box selectable">
             <div class="fit-eq" role="math" aria-label={formatCurveFitEquation(activeFit)}>
               {#each curveFitEquationParts(activeFit) as part, i (i)}

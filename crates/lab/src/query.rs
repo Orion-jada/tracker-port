@@ -1,8 +1,8 @@
 //! Identical query vocabulary and calculations for native IPC and the browser worker.
 use serde::{Deserialize, Serialize};
 use tracker_engine::{
-    Axis, CurveFit, CurveRequest, Fit, Interval, MeasurementOptions, Measurements, Mechanics,
-    Model, Session,
+    AutoFit, AutoRequest, Axis, CurveFit, CurveRequest, Fit, Interval, MeasurementOptions,
+    Measurements, Mechanics, Model, Session,
 };
 
 #[derive(Deserialize)]
@@ -11,6 +11,7 @@ pub enum Query {
     Series,
     Measurements(MeasurementOptions),
     CurveFit(CurveRequest),
+    AutoFit(AutoRequest),
     Fit {
         axis: Axis,
         model: Model,
@@ -29,6 +30,7 @@ pub enum Data {
     Series(Mechanics),
     Measurements(Measurements),
     CurveFit(CurveFit),
+    AutoFit(AutoFit),
     Fit(Fit),
     Interval(Interval),
     Csv(String),
@@ -43,6 +45,7 @@ impl Query {
                 Data::Measurements(session.measurements(tracks, options)?)
             }
             Self::CurveFit(request) => Data::CurveFit(series()?.curve_fit(request)?),
+            Self::AutoFit(request) => Data::AutoFit(series()?.auto_fit(request)?),
             Self::Fit {
                 axis,
                 model,

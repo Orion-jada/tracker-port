@@ -1,7 +1,11 @@
 export type {
   Args,
+  AutoFit,
+  AutoRequest,
+  AutoSegment,
   Axis,
   Calibration,
+  CameraRegion,
   Clip,
   CurveFit,
   CurveRequest,
@@ -14,6 +18,7 @@ export type {
   History,
   Interval,
   LabInvoke,
+  LengthGuide,
   Mark,
   MeasurementOptions,
   MeasurementRow,
@@ -42,6 +47,8 @@ export type {
   TrackingOptions,
   TrackingStop,
   Version,
+  View,
+  ViewGuides,
 } from "../../../../api/tracker";
 
 import type { LabInvoke, Opened } from "../../../../api/tracker";

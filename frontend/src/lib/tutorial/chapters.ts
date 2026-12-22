@@ -714,7 +714,7 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
       },
       {
         id: "explore-quantity",
-        label: "Switch the primary plot to vy(t), x(t), ay(t), or y(x) trajectory",
+        label: "Switch the primary plot to vy(t), x(t), ay(t), or ax(t)",
         check: (doc) => doc.primaryQuantity !== "y_t",
       },
     ],
@@ -1024,7 +1024,7 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
     section: "Export & Mastery",
     title: "Save, Export, Import & Recovery",
     summary:
-      "Share lab reports cleanly with native 2× PNG & vector SVG graphs, full-precision CSV tables, versioned JSON projects with BLAKE3 video relinking, classic Tracker .trk/.trz import, and recovery copies.",
+      "Share lab reports cleanly with PNG (up to 5760 × 3600) & vector SVG graphs, full-precision CSV tables, versioned JSON projects with BLAKE3 video relinking, classic Tracker .trk/.trz import, and recovery copies.",
     targets: ["save-export", "graph-export"],
     tasks: [
       {
@@ -1036,7 +1036,7 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
     notes: [
       {
         label: "Publication-ready graph exports",
-        text: "Click the Graph image icon to save a native 2× PNG or crisp vector SVG (including fit equations, R², RMS, and broken-gap curves), or Copy image straight into a lab report.",
+        text: "Click the Graph image icon to choose an image size, then save a PNG or a vector SVG (including fit equations, R², RMS, and broken-gap curves), or Copy image straight into a lab report.",
       },
       {
         label: "Version 2 JSON & offline analysis",
@@ -1267,7 +1267,7 @@ export const TUTORIAL_CHAPTERS: TutorialChapter[] = [
       },
       {
         label: "Local polynomial smoothing",
-        text: "For each frame, Rust fits a quadratic to up to 11 neighbouring marks (the window) and reads its slope and curvature at that frame. Mid-flight this gives ay ≈ −9.80 m/s². Near the ends of the clip the window shrinks, and frames without enough neighbours have no value.",
+        text: "For each frame's acceleration, Rust fits a quadratic to up to 11 neighbouring marks (the window) and reads its curvature at that frame. Mid-flight this gives ay ≈ −9.80 m/s². Near the ends of the clip the window shrinks, and frames without enough neighbours have no value. Velocity is steadier, so it uses every mark between gaps and has a value on every marked frame.",
       },
       {
         label: "What ±1σ means",

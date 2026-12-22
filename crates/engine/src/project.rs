@@ -1,5 +1,6 @@
 use crate::{Analysis, Error, Point, Sample, fit};
 use serde::{Deserialize, Serialize};
+use std::f64::consts::{PI, TAU};
 
 /// Exact presentation timestamp. Tick counts must also round-trip through JavaScript.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -115,6 +116,9 @@ pub struct Calibration {
     pub pixels_per_meter: f64,
     /// Positive counterclockwise from screen-right with y pointing up.
     pub angle_rad: f64,
+    /// Lens and viewing angle. The scale and axis angle then apply to the flat picture.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub view: Option<crate::View>,
 }
 
 impl Calibration {
@@ -130,16 +134,93 @@ impl Calibration {
         }
     }
 
+    /// Reference picture to the plane where a single scale applies.
+    pub fn flatten(&self, pixel: Point) -> Point {
+        self.view.map_or(pixel, |v| v.flatten(pixel))
+    }
+
     pub fn world(&self, pixel: Point) -> Result<Point, Error> {
         self.validate()?;
-        let x = (pixel.x - self.origin_px.x) / self.pixels_per_meter;
-        let y = (self.origin_px.y - pixel.y) / self.pixels_per_meter;
+        let origin = self.flatten(self.origin_px);
+        let pixel = self.flatten(pixel);
+        let x = (pixel.x - origin.x) / self.pixels_per_meter;
+        let y = (origin.y - pixel.y) / self.pixels_per_meter;
         let (sin, cos) = self.angle_rad.sin_cos();
         let p = Point {
             x: x * cos + y * sin,
             y: y * cos - x * sin,
         };
         p.finite().then_some(p).ok_or(Error::Numeric)
+    }
+
+    /// The inverse of `world`, back to the picture as filmed.
+    pub fn pixel(&self, world: Point) -> Result<Point, Error> {
+        self.validate()?;
+        let (sin, cos) = self.angle_rad.sin_cos();
+        let origin = self.flatten(self.origin_px);
+        let flat = Point {
+            x: origin.x + (world.x * cos - world.y * sin) * self.pixels_per_meter,
+            y: origin.y - (world.x * sin + world.y * cos) * self.pixels_per_meter,
+        };
+        let p = self.view.map_or(flat, |v| v.unflatten(flat));
+        p.finite().then_some(p).ok_or(Error::Numeric)
+    }
+
+    // Keep the axes on the same line in the picture when its shape changes. Go
+    // through the line as filmed, so that repeated changes cannot add up.
+    pub(crate) fn with_view(self, view: Option<crate::View>) -> Self {
+        let mut angle = self.angle_rad;
+        if let Some(old) = self.view {
+            for _ in 0..50 {
+                let miss =
+                    (self.angle_rad - self.axis_through(old, angle) + PI).rem_euclid(TAU) - PI;
+                angle += miss;
+                if miss.abs() < 1e-15 {
+                    break;
+                }
+            }
+        }
+        if let Some(new) = view {
+            angle = self.axis_through(new, angle);
+        }
+        if view == self.view || !angle.is_finite() {
+            angle = self.angle_rad;
+        }
+        Self {
+            view,
+            angle_rad: angle,
+            ..self
+        }
+    }
+
+    // Flat direction of a line drawn through the origin, from where it enters
+    // the picture to where it leaves.
+    fn axis_through(&self, view: crate::View, angle: f64) -> f64 {
+        let (sin, cos) = angle.sin_cos();
+        let o = self.origin_px;
+        let (mut from, mut to) = (f64::NEG_INFINITY, f64::INFINITY);
+        for (d, at, size) in [
+            (cos, o.x, 2. * view.center_px.x),
+            (-sin, o.y, 2. * view.center_px.y),
+        ] {
+            if d.abs() > 1e-12 {
+                let (a, b) = (-at / d, (size - at) / d);
+                from = from.max(a.min(b));
+                to = to.min(a.max(b));
+            }
+        }
+        let short = 0.1 * view.radius_px;
+        if (to - from).is_nan() || to - from < short {
+            (from, to) = (-short, short);
+        }
+        let end = |t: f64| {
+            view.flatten(Point {
+                x: o.x + t * cos,
+                y: o.y - t * sin,
+            })
+        };
+        let (a, b) = (end(from), end(to));
+        (a.y - b.y).atan2(b.x - a.x)
     }
 }
 
@@ -186,6 +267,9 @@ impl Project {
         self.clip.validate(&self.media)?;
         if let Some(cal) = self.calibration {
             cal.validate()?;
+            if let Some(view) = cal.view {
+                view.validate(&self.media)?;
+            }
         }
         let mut seen = vec![false; self.media.timestamps.len()];
         for mark in &self.marks {

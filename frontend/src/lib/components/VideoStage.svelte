@@ -1,17 +1,19 @@
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from "svelte";
-  import type { Point } from "../adapter/types";
+  import type { CameraRegion, Point } from "../adapter/types";
   import { prefs } from "../state/prefs.svelte";
   import type { LabSession } from "../state/store.svelte";
   import { theme } from "../state/theme.svelte";
+  import { regionBetween } from "../tracking/shake";
   import { beginDrag, type DragSession } from "../utils/dragGuard";
   import { formatDegrees, formatNum, nearestClipFrame } from "../utils/format";
   import { trackColor } from "../utils/palette";
   import {
     angleFromOriginImage,
-    axisXDirImage,
+    axisDirsImage,
     canvasToImage,
     clampImagePixel,
+    flattenPx,
     imageToCanvas,
     isInsideMedia,
   } from "../video/coords";
@@ -20,6 +22,7 @@
   import TrackingControls from "./TrackingControls.svelte";
   import TrackingResults from "./TrackingResults.svelte";
   import TrackPopover from "./TrackPopover.svelte";
+  import ViewGuidesPanel, { type GuideTool } from "./ViewGuidesPanel.svelte";
 
   interface Props {
     doc: LabSession;
@@ -46,6 +49,40 @@
   let trackReturnFocusEl: HTMLElement | null = null;
   // The "Set the scale" card can be dismissed outside the Calibrate tool
   let scaleGuideDismissed = $state(false);
+  // Lens and angle tool, inside Calibrate once there is a scale to correct
+  let guideTool = $state<GuideTool | null>(null);
+  $effect(() => {
+    if (prefs.tool !== "calibrate" || !doc.snapshot.calibration || !doc.snapshot.linked) guideTool = null;
+  });
+  // Shake correction: choosing which part of the picture to follow
+  let shakeTool = $state(false);
+  let shakePending = $state<CameraRegion | null>(null);
+  $effect(() => {
+    // Choosing another tool leaves this one
+    void prefs.tool;
+    shakeTool = false;
+  });
+  const linked = $derived(doc.snapshot.linked);
+  $effect(() => {
+    if (!linked) shakeTool = false;
+  });
+
+  function openShakeTool() {
+    guideTool = null;
+    shakeTool = true;
+    // Stay on the frame that the scale and axes belong to
+    const reference = doc.snapshot.camera_motion?.reference;
+    if (reference !== undefined && reference !== doc.currentFrame) doc.seekFrame(reference, "full");
+  }
+
+  async function correctShake(region: CameraRegion | null) {
+    shakePending = region;
+    const result = await doc.correctShake(region);
+    shakePending = null;
+    if (result === "done") shakeTool = false;
+    else if (result === "retry" && !shakeTool) openShakeTool();
+  }
+
   // Overlay menu
   let viewMenuOpen = $state(false);
   let viewWrapEl: HTMLDivElement | null = null;
@@ -149,10 +186,14 @@
   let dragMarkPreview: { trackId: number; frame: number; pixel: Point } | null = null;
   let dragRulerPreview: { a: Point; b: Point } | null = null;
   let dragAxesPreview: { origin_px: Point; angle_rad: number } | null = null;
+  let dragGuidePreview: { a: Point; b: Point } | null = null;
+  let dragShakePreview: CameraRegion | null = null;
 
   type DragKind =
     | { type: "pan"; startClient: Point; startPan: Point }
     | { type: "mark"; trackId: number; frame: number }
+    | { type: "guide"; tool: GuideTool }
+    | { type: "shake"; from: Point }
     | { type: "ruler-a" }
     | { type: "ruler-b" }
     | { type: "ruler-both"; startImg: Point; origA: Point; origB: Point }
@@ -163,6 +204,12 @@
   let dragSession: DragSession | null = null;
   let hoverCursor = $state<string>("default");
   let rafHandle: number | null = null;
+
+  function shakeRegion() {
+    if (!shakeTool) return null;
+    const region = dragShakePreview ?? shakePending ?? doc.snapshot.camera_motion?.region;
+    return region ? { region, drawing: dragShakePreview !== null } : null;
+  }
 
   function scheduleRender() {
     if (rafHandle !== null) return;
@@ -216,6 +263,10 @@
       dragMarkPreview,
       dragRulerPreview,
       dragAxesPreview,
+      shakeRegion: shakeRegion(),
+      viewGuides: guideTool
+        ? { guides: doc.snapshot.view_guides ?? null, preview: dragGuidePreview }
+        : null,
     });
     syncFrameRect();
   }
@@ -254,6 +305,9 @@
     void doc.trackingOverrides;
     void doc.trackingRunIds;
     void prefs.tool;
+    void guideTool;
+    void shakeTool;
+    void shakePending;
     void prefs.showTrajectory;
     void prefs.showAxes;
     void prefs.showRuler;
@@ -289,6 +343,9 @@
       dragMarkPreview = null;
       dragRulerPreview = null;
       dragAxesPreview = null;
+      dragGuidePreview = null;
+      dragShakePreview = null;
+      shakeTool = false;
       trackMenuOpen = false;
       trackEditRequest = null;
       scaleGuideDismissed = false;
@@ -418,7 +475,7 @@
     const angle = doc.snapshot.calibration?.angle_rad ?? doc.draftAngleRad;
     const o = imageToCanvas(origin, vp);
     if (Math.hypot(canvasPt.x - o.x, canvasPt.y - o.y) <= 15) return "axes-origin";
-    const xDir = axisXDirImage(angle);
+    const xDir = axisDirsImage(angle, doc.snapshot.calibration?.view, origin).x;
     const rotHandle = { x: o.x + xDir.x * 105, y: o.y + xDir.y * 105 };
     if (Math.hypot(canvasPt.x - rotHandle.x, canvasPt.y - rotHandle.y) <= 16) return "axes-rotate";
     return null;
@@ -431,6 +488,10 @@
     }
     if (spacePanning || prefs.tool === "pan") {
       hoverCursor = hitTestAnyMark(canvasPt) ? "pointer" : "grab";
+      return;
+    }
+    if (shakeTool || (prefs.tool === "calibrate" && guideTool)) {
+      hoverCursor = doc.canCalibrateOnFrame ? "crosshair" : "not-allowed";
       return;
     }
     if (prefs.tool === "calibrate") {
@@ -458,6 +519,8 @@
     dragMarkPreview = null;
     dragRulerPreview = null;
     dragAxesPreview = null;
+    dragGuidePreview = null;
+    dragShakePreview = null;
     if (pointerCanvas) updateCursor(pointerCanvas);
     else hoverCursor = "default";
     scheduleRender();
@@ -505,6 +568,28 @@
     }
 
     if (e.button !== 0) return;
+
+    // The area to follow for shake
+    if (shakeTool) {
+      if (doc.canCalibrateOnFrame && isInsideMedia(imgPt, doc.media.width, doc.media.height)) {
+        activeDrag = { type: "shake", from: imgPt };
+        dragShakePreview = regionBetween(imgPt, imgPt, doc.media.width, doc.media.height);
+        startStageDrag(e, "crosshair");
+        scheduleRender();
+      }
+      return;
+    }
+
+    // Lens and angle guides
+    if (prefs.tool === "calibrate" && guideTool) {
+      if (doc.canCalibrateOnFrame && isInsideMedia(imgPt, doc.media.width, doc.media.height)) {
+        activeDrag = { type: "guide", tool: guideTool };
+        dragGuidePreview = { a: imgPt, b: imgPt };
+        startStageDrag(e, "crosshair");
+        scheduleRender();
+      }
+      return;
+    }
 
     // Calibrate tool
     if (prefs.tool === "calibrate") {
@@ -609,6 +694,17 @@
             pixel: clampImagePixel(imgPt, doc.media.width, doc.media.height),
           };
           break;
+        case "shake":
+          dragShakePreview = regionBetween(activeDrag.from, imgPt, doc.media.width, doc.media.height);
+          break;
+        case "guide":
+          if (dragGuidePreview) {
+            dragGuidePreview = {
+              a: dragGuidePreview.a,
+              b: clampImagePixel(imgPt, doc.media.width, doc.media.height),
+            };
+          }
+          break;
         case "ruler-a":
           if (dragRulerPreview) {
             dragRulerPreview = {
@@ -651,7 +747,8 @@
           }
           break;
         case "axes-rotate": {
-          let angle = angleFromOriginImage(activeDrag.origin, imgPt);
+          const view = doc.snapshot.calibration?.view;
+          let angle = angleFromOriginImage(flattenPx(activeDrag.origin, view), flattenPx(imgPt, view));
           if (e.shiftKey) {
             const step = (15 * Math.PI) / 180;
             angle = Math.round(angle / step) * step;
@@ -691,12 +788,27 @@
       dragMarkPreview = null;
       dragRulerPreview = null;
       dragAxesPreview = null;
+      dragGuidePreview = null;
+      dragShakePreview = null;
       updateCursor(getLocalCanvasPoint(e));
       scheduleRender();
       return;
     }
 
-    if (drag.type === "mark" && dragMarkPreview) {
+    if (drag.type === "shake" && dragShakePreview) {
+      const region = dragShakePreview;
+      dragShakePreview = null;
+      const scale = renderer?.getViewport()?.scale ?? 1;
+      if (Math.max(region.width, region.height) * scale >= 8) void correctShake(region);
+    } else if (drag.type === "guide" && dragGuidePreview) {
+      const { a, b } = dragGuidePreview;
+      dragGuidePreview = null;
+      const scale = renderer?.getViewport()?.scale ?? 1;
+      // A click is not a line
+      if (Math.hypot(b.x - a.x, b.y - a.y) * scale >= 8) {
+        void (drag.tool === "edge" ? doc.addStraightEdge(a, b) : doc.addSameLength(a, b));
+      }
+    } else if (drag.type === "mark" && dragMarkPreview) {
       const pixel = dragMarkPreview.pixel;
       dragMarkPreview = null;
       // Single edit committed on drag release without auto-advancing
@@ -876,6 +988,7 @@
   const showScaleGuide = $derived(
     !doc.snapshot.calibration &&
       !doc.tutorialOpen &&
+      !shakeTool &&
       (prefs.tool === "calibrate" || !scaleGuideDismissed)
   );
 
@@ -1018,7 +1131,25 @@
 
         <!-- Contextual controls for the active tool -->
         <div class="hud-ctx">
-          {#if prefs.tool === "mark"}
+          {#if shakeTool}
+            {#if doc.stabilizing}
+              <span class="status muted">Following the background…</span>
+            {:else}
+              <button type="button" class="btn-ghost sm act" disabled={!doc.canCalibrateOnFrame}
+                title="Follow details everywhere in the picture"
+                onclick={() => void correctShake(null)}>
+                {@render actIcon("target")}<span>Use whole picture</span>
+              </button>
+              {#if doc.snapshot.camera_motion}
+                <button type="button" class="btn-ghost sm act"
+                  title="Go back to measurements that include the camera's movement"
+                  onclick={() => void doc.commitEdit({ type: "clear_camera_motion" })}>
+                  {@render actIcon("rotate")}<span>Remove correction</span>
+                </button>
+              {/if}
+              <button type="button" class="btn sm" onclick={() => (shakeTool = false)}>Done</button>
+            {/if}
+          {:else if prefs.tool === "mark"}
             {#if doc.snapshot.linked}
               <label class="check" title="Automatically advance by clip stride after placing a mark">
                 <input type="checkbox" bind:checked={prefs.autoAdvance} />
@@ -1081,6 +1212,29 @@
                 Match {(currentMarkScore * 100).toFixed(0)}%
               </span>
             {/if}
+          {:else if prefs.tool === "calibrate" && guideTool}
+            <div class="seg" role="group" aria-label="Lens and angle guide">
+              <button type="button" class="seg-item" aria-pressed={guideTool === "edge"} onclick={() => (guideTool = "edge")}>
+                Straight edge
+              </button>
+              <button type="button" class="seg-item" aria-pressed={guideTool === "length"} onclick={() => (guideTool = "length")}>
+                Same length
+              </button>
+            </div>
+            {#if !doc.canCalibrateOnFrame}
+              <span class="status muted">Loading frame…</span>
+            {/if}
+            {#if doc.snapshot.view_guides}
+              <button
+                type="button"
+                class="btn-ghost sm act"
+                title="Remove every guide and go back to the picture as filmed"
+                onclick={() => void doc.commitEdit({ type: "clear_view" })}
+              >
+                {@render actIcon("rotate")}<span>Clear</span>
+              </button>
+            {/if}
+            <button type="button" class="btn sm" onclick={() => (guideTool = null)}>Done</button>
           {:else if prefs.tool === "calibrate"}
             <form class="group" onsubmit={applyRulerInput}>
               <label class="field">
@@ -1101,6 +1255,16 @@
               <span class="readout num">
                 {formatNum(doc.snapshot.calibration.pixels_per_meter, 1)} <span class="unit">px/m</span>
               </span>
+              {#if doc.snapshot.linked}
+                <button
+                  type="button"
+                  class="btn-ghost sm act"
+                  title="Correct lens bend and a camera that wasn't square to the motion"
+                  onclick={() => (guideTool = "edge")}
+                >
+                  {@render actIcon("target")}<span>Lens &amp; angle{doc.snapshot.calibration.view ? ": on" : ""}</span>
+                </button>
+              {/if}
             {/if}
           {:else if prefs.tool === "axes"}
             <form class="group" onsubmit={applyAngleInput}>
@@ -1148,12 +1312,12 @@
 
       <!-- Overlays -->
       <div class="hud-right">
-        {#if doc.snapshot.linked && prefs.tool !== "track" && !doc.trackingActive}
-          <button type="button" class="btn-ghost sm act" aria-pressed={!!doc.snapshot.camera_motion}
-            disabled={!doc.stabilizing && !doc.canCalibrateOnFrame}
-            title="Correct measurements using stationary background details. Use the frame where you calibrated the ruler."
-            onclick={() => doc.stabilizing ? void doc.requestFrame(doc.currentFrame, "full") : void doc.toggleStabilization()}>
-            {doc.stabilizing ? "Cancel scan" : doc.snapshot.camera_motion ? "Remove correction" : "Correct shake"}
+        {#if doc.snapshot.linked && prefs.tool !== "track" && !guideTool && !doc.trackingActive}
+          <button type="button" class="btn-ghost sm act" aria-pressed={shakeTool}
+            disabled={!shakeTool && !doc.stabilizing && !doc.canCalibrateOnFrame}
+            title={doc.snapshot.camera_motion ? "Remove the correction, or choose what it follows" : "Correct measurements for camera movement. Use the frame where you set the scale."}
+            onclick={() => doc.stabilizing ? void doc.requestFrame(doc.currentFrame, "full") : shakeTool ? (shakeTool = false) : doc.snapshot.camera_motion ? openShakeTool() : void correctShake(null)}>
+            {doc.stabilizing ? "Cancel scan" : doc.snapshot.camera_motion ? "Shake correction: on" : "Correct shake"}
           </button>
         {/if}
         <div class="view-menu-anchor" bind:this={viewWrapEl}>
@@ -1270,8 +1434,25 @@
       </div>
     {/if}
 
+    {#if shakeTool && !doc.frameError}
+      <div class="guide hud shake-guide" role="note" aria-label="Correct shake">
+        <span class="guide-title">Choose what the shake correction follows</span>
+        <p class="guide-text">
+          The whole picture usually works best. If people fill most of it, drag a box around something
+          that never moves instead. Make it as wide as the motion and just as far from the camera,
+          such as the track with the table edge below it.
+        </p>
+      </div>
+    {/if}
+
+    {#if guideTool && !doc.frameError}
+      <ViewGuidesPanel {doc} tool={guideTool} maxHeight={Math.max(120, stageH - 60)} />
+    {/if}
+
     <!-- Per-object results of the last tracking run (takes pointer events itself only) -->
-    <TrackingResults {doc} top={resultsTop} maxHeight={resultsMaxH} />
+    {#if !shakeTool && !guideTool}
+      <TrackingResults {doc} top={resultsTop} maxHeight={resultsMaxH} />
+    {/if}
 
     <!-- Scale (when the ruler is hidden), axes rotation and capture-rate override -->
     {#if showCorner}
@@ -1589,6 +1770,10 @@
     gap: 2px;
     border-radius: var(--radius-md);
     pointer-events: none;
+  }
+
+  .shake-guide {
+    max-width: 320px;
   }
 
   .guide button {

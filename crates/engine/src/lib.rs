@@ -1,4 +1,5 @@
 //! Portable physics analysis. Coordinates refer to the upright, full-resolution image.
+mod auto;
 mod camera;
 mod curve;
 mod fit;
@@ -7,8 +8,10 @@ mod mechanics;
 mod oscillation;
 mod project;
 mod session;
+mod view;
 
-pub use camera::{CameraMotion, CameraPose};
+pub use auto::{AutoFit, AutoRequest, AutoSegment, Motion};
+pub use camera::{CameraMotion, CameraPose, CameraRegion};
 pub use curve::{CurveFit, CurveParameters, CurveRequest, FitModel, FitTarget};
 pub use fit::{Axis, Fit, FitStatistics, Model, PolynomialFit};
 pub use measurement::{
@@ -18,6 +21,7 @@ pub use mechanics::{Interval, MechanicalSample, Mechanics};
 pub use oscillation::SinusoidalFit;
 pub use project::{Calibration, Clip, Mark, Media, Project, Timestamp};
 pub use session::{Edit, Experiment, History, Ruler, Session, Track};
+pub use view::{Agreement, EdgeGuide, GuideKind, LengthGuide, View, ViewGuides, ViewReport};
 
 use serde::Serialize;
 use std::fmt::Write;
@@ -36,6 +40,8 @@ pub enum Error {
     Calibration,
     #[error("invalid camera motion or reference frame")]
     Camera,
+    #[error("{0}")]
+    View(&'static str),
     #[error("mark at frame {0} is out of bounds or duplicated")]
     Mark(usize),
     #[error("fit requires enough distinct marked times inside its inclusive frame range")]
